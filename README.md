@@ -10,7 +10,7 @@
 
 <p align="center">
   <a href="https://biotrip.eazylee.si/app"><strong>开启旅程 ↗</strong></a> &nbsp; · &nbsp;
-  <a href="https://biotrip.eazylee.si/#film">观看影片 · 02:37</a> &nbsp; · &nbsp;
+  <a href="https://biotrip.eazylee.si/#film">观看影片 · 01:12</a> &nbsp; · &nbsp;
   <a href="https://biotrip.eazylee.si">产品官网</a> &nbsp; · &nbsp;
   <a href="README.en.md">English</a>
 </p>

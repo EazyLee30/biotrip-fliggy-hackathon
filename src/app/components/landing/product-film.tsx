@@ -5,10 +5,10 @@ import { ArrowUpRight, Play } from "lucide-react";
 import styles from "./landing.module.css";
 
 const chapters = [
-  { time: 0, stamp: "00:00", title: "一次更舒服的出发" },
-  { time: 34, stamp: "00:34", title: "读懂身体 · WHOOP" },
-  { time: 75, stamp: "01:15", title: "让行程跟随感受" },
-  { time: 96, stamp: "01:36", title: "记录，让下一步更懂你" },
+  { time: 0, stamp: "00:00", title: "听见此刻感受" },
+  { time: 14, stamp: "00:14", title: "身体信号 · WHOOP" },
+  { time: 23, stamp: "00:23", title: "J/P 节奏与横滑交通" },
+  { time: 38, stamp: "00:38", title: "感官发现与百炼闭环" },
 ];
 
 export function ProductFilm() {
@@ -29,14 +29,14 @@ export function ProductFilm() {
 
   return <>
     <div className={styles.filmPlayer}>
-      <video ref={video} controls playsInline preload="none" poster="/landing/film-poster.webp" aria-label="BioTrip 产品宣传片，时长 2 分 37 秒" onPlay={() => setStarted(true)} onError={() => setError(true)}>
-        <source src="/api/film/v3" type="video/mp4" />
-        <track kind="captions" src="/film/biotrip-v3.vtt" srcLang="zh" label="中文" />
+      <video ref={video} controls playsInline preload="none" poster="/landing/film-poster.webp?v=4" aria-label="BioTrip 产品宣传片，时长 1 分 12 秒" onPlay={() => setStarted(true)} onError={() => setError(true)}>
+        <source src="/api/film/v4" type="video/mp4" />
+        <track kind="captions" src="/film/biotrip-v4.vtt" srcLang="zh" label="中文" />
         你的浏览器暂不支持视频播放，请打开下方影片链接。
       </video>
-      {!started && <button type="button" className={styles.playCover} onClick={() => void play()} aria-label="播放完整 BioTrip 影片"><span className={styles.playCircle}><Play size={24} fill="currentColor" strokeWidth={1.2} /></span><span>播放影片 <small>02:37</small></span></button>}
+      {!started && <button type="button" className={styles.playCover} onClick={() => void play()} aria-label="播放完整 BioTrip 影片"><span className={styles.playCircle}><Play size={24} fill="currentColor" strokeWidth={1.2} /></span><span>播放影片 <small>01:12</small></span></button>}
     </div>
-    {error && <p className={styles.filmError} role="status">可使用播放器继续播放，或<a href="/api/film/v3">直接打开影片 <ArrowUpRight size={14} /></a>。</p>}
+    {error && <p className={styles.filmError} role="status">可使用播放器继续播放，或<a href="/api/film/v4">直接打开影片 <ArrowUpRight size={14} /></a>。</p>}
     <div className={styles.chapters} aria-label="影片章节">{chapters.map((chapter) => <button key={chapter.time} type="button" onClick={() => void play(chapter.time)}><span>{chapter.stamp}</span><strong>{chapter.title}</strong><ArrowUpRight size={16} /></button>)}</div>
   </>;
 }

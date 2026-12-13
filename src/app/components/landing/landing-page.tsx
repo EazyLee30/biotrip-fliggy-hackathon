@@ -27,13 +27,13 @@ export function LandingPage() {
           <p className={styles.eyebrow}><span /> TRAVEL AT YOUR OWN RHYTHM</p>
           <h1 id="hero-title">让旅途，<br />照顾好<span>今天的你。</span></h1>
           <p className={styles.heroDescription}>世界值得慢慢看。<br />听见身体的声音，让行程跟随你的节奏。</p>
-          <div className={styles.heroActions}><a className={styles.lightButton} href="/app">开启我的旅程 <ArrowUpRight size={19} /></a><a className={styles.watchLink} href="#film"><Play size={15} /> 看一段旅途的故事 <span>02:37</span></a></div>
+          <div className={styles.heroActions}><a className={styles.lightButton} href="/app">开启我的旅程 <ArrowUpRight size={19} /></a><a className={styles.watchLink} href="#film"><Play size={15} /> 看一段旅途的故事 <span>01:12</span></a></div>
         </div>
         <div className={styles.heroBottom}><span>BODY IN MIND. WORLD IN SIGHT.</span><a href="#film">向下，遇见 BioTrip <ArrowDown size={15} /></a><span className={styles.sceneLabel}>杭州 · 湖畔想象 / AI 场景</span></div>
       </section>
 
       <section id="film" className={styles.filmSection} aria-labelledby="film-title">
-        <div className={styles.sectionHeading}><div><p className={styles.eyebrow}>THE BIOTRIP FILM / 01</p><h2 id="film-title">把行程交给灵感，<br className={styles.mobileBreak} /><em>把节奏留给自己。</em></h2></div><p>用 2 分 37 秒，走进一次<br />从身体感受出发的旅行。</p></div>
+        <div className={styles.sectionHeading}><div><p className={styles.eyebrow}>THE BIOTRIP FILM / 01</p><h2 id="film-title">把行程交给灵感，<br className={styles.mobileBreak} /><em>把节奏留给自己。</em></h2></div><p>用 1 分 12 秒，走进一次<br />从身体感受出发的旅行。</p></div>
         <ProductFilm />
       </section>
 

@@ -8,7 +8,7 @@
 
 <p align="center">
   <a href="https://biotrip.eazylee.si/app"><strong>Start a journey ↗</strong></a> &nbsp; · &nbsp;
-  <a href="https://biotrip.eazylee.si/#film">Watch the film · 02:37</a> &nbsp; · &nbsp;
+  <a href="https://biotrip.eazylee.si/#film">Watch the film · 01:12</a> &nbsp; · &nbsp;
   <a href="https://biotrip.eazylee.si">Website</a> &nbsp; · &nbsp;
   <a href="README.md">简体中文</a>
 </p>
@@ -57,7 +57,7 @@ WHOOP recovery, sleep, strain and steps are supported. Self-reports let you use 
 | **A companion to talk to** | Check plans, look up live routes, manage lists and propose confirmed edits—with per-thread drafts and a one-turn privacy toggle. |
 | **Memories and moments you control** | Manage daily, journey and long-term memories (editable, revocable), export offline text itineraries, collect places and share journals selectively. |
 
-[See a journey shaped around how you feel — watch the 02:37 film →](https://biotrip.eazylee.si/#film)
+[See a journey shaped around how you feel — watch the 01:12 film →](https://biotrip.eazylee.si/#film)
 
 ## Built for real journeys
 
