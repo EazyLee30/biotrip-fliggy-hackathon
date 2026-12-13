@@ -15,7 +15,7 @@
 
 <p align="center">
   <a href="https://github.com/EazyLee30/biotrip-fliggy-hackathon/actions/workflows/ci.yml"><img src="https://github.com/EazyLee30/biotrip-fliggy-hackathon/actions/workflows/ci.yml/badge.svg" alt="CI status" /></a>
-  <a href="docs/verification.md"><img src="https://img.shields.io/badge/tests-486_passed-2b6a57?style=flat" alt="486 tests passed" /></a>
+  <a href="docs/verification.md"><img src="https://img.shields.io/badge/tests-530_passed-2b6a57?style=flat" alt="530 tests passed" /></a>
   <img src="https://img.shields.io/badge/WHOOP-connected-849c7a?style=flat" alt="WHOOP integration" />
 </p>
 
@@ -51,11 +51,11 @@ WHOOP recovery, sleep, strain and steps are supported. Self-reports let you use 
 
 | Capability | How it helps |
 | :--- | :--- |
-| **A plan of your own** | Daily itineraries based on your destination, dates and preferences, with manual editing and version history. |
-| **Discoveries with sources** | Fliggy travel services, local information and Amap routes retain their provenance. Unverified information is not presented as fact. |
-| **A companion to talk to** | Look up plans, manage lists and propose adjustments. Itinerary changes need your confirmation. |
-| **A pace it can remember** | Manage daily, journey and long-term memories. Edit, disable or undo saved preferences. |
-| **Moments worth keeping** | Collect places and share a travel journal with control over what becomes public. |
+| **Flexible or structured, day by day** | Choose between Structured, Outline and Flexible views independent of activity load, switch per day, and keep manual editing with version history. |
+| **Body-aware transit comparison** | Swipe through walking, transit and taxi options in a bottom sheet backed by Amap checks, walking limits, mode exclusions, companion needs and local transfer notes. |
+| **Sensory discovery with provenance** | Filter places by sound, light and atmosphere, swipe cards or compare 2–3 stops side by side, keeping Fliggy and public sources separate from on-site checks. |
+| **A companion to talk to** | Check plans, look up live routes, manage lists and propose confirmed edits—with per-thread drafts and a one-turn privacy toggle. |
+| **Memories and moments you control** | Manage daily, journey and long-term memories (editable, revocable), export offline text itineraries, collect places and share journals selectively. |
 
 [See a journey shaped around how you feel — watch the 02:37 film →](https://biotrip.eazylee.si/#film)
 
@@ -63,7 +63,7 @@ WHOOP recovery, sleep, strain and steps are supported. Self-reports let you use 
 
 **React 19 · TypeScript · Next.js / vinext · Cloudflare Workers · D1 · Workflows**
 
-Alibaba Cloud Bailian powers planning and conversation. FlyAI retrieves travel services, Amap checks routes, and WHOOP supplies optional body records. The server enforces consent, source validation, itinerary constraints and version checks.
+Alibaba Cloud Bailian powers planning and conversation (`qwen3.8-flash` across the model API and five Managed Agents). FlyAI retrieves travel services, Amap MCP checks routes, and WHOOP supplies optional body records. The server enforces consent, source validation, itinerary constraints and version checks.
 
 <details>
 <summary><strong>Explore the architecture and data boundaries</strong></summary>
@@ -109,6 +109,7 @@ Open [localhost:3001](http://localhost:3001), then `/app`. For your own deployme
 | [Integrations](docs/platform-access-checklist.md) | Bailian, FlyAI, WHOOP and account configuration |
 | [Deployment](docs/cloudflare-deployment.md) | Worker, D1 migrations and production configuration |
 | [Bailian](docs/bailian-agent-setup.md) | Planning providers, Agents and permissions |
+| [Companion experience](docs/companion-experience.md) | Pacing modes, body feelings, sensory preferences and transit checks |
 | [Amap](docs/amap-mobility-setup.md) | Independent route adviser and route evidence |
 | [Email sign-in](docs/email-auth-setup.md) | Sending domains and login emails |
 | [Verification](docs/verification.md) | Check commands, coverage and known limitations |
@@ -133,7 +134,7 @@ pnpm lint
 pnpm run build:vinext
 ```
 
-As of October 23, 2026, all 486 tests and CI checks passed, as did 35 production checks for the website release. Browser mobile emulation and physical-device testing are recorded separately. See the verification guide for scope. Engineering documentation is in Chinese.
+As of December 13, 2026, all 530 automated tests, typechecks, lint and CI checks passed, along with live Bailian (`qwen3.8-flash`), FlyAI, Amap MCP and production checks. Browser mobile emulation and physical-device testing are recorded separately. See the verification guide for scope. Engineering documentation is in Chinese.
 
 </details>
 

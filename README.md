@@ -17,7 +17,7 @@
 
 <p align="center">
   <a href="https://github.com/EazyLee30/biotrip-fliggy-hackathon/actions/workflows/ci.yml"><img src="https://github.com/EazyLee30/biotrip-fliggy-hackathon/actions/workflows/ci.yml/badge.svg" alt="CI status" /></a>
-  <a href="docs/verification.md"><img src="https://img.shields.io/badge/tests-486_passed-2b6a57?style=flat" alt="486 项测试通过" /></a>
+  <a href="docs/verification.md"><img src="https://img.shields.io/badge/tests-530_passed-2b6a57?style=flat" alt="530 项测试通过" /></a>
   <img src="https://img.shields.io/badge/WHOOP-connected-849c7a?style=flat" alt="已接入 WHOOP" />
 </p>
 
@@ -53,11 +53,11 @@ WHOOP 已支持恢复、睡眠、活动负荷和步数；没有设备，也能�
 
 | 能力 | 在旅途中如何帮助你 |
 | :--- | :--- |
-| **属于你的行程** | 根据目的地、日期与偏好安排每天的活动，支持手动编辑和版本回看。 |
-| **有出处的发现** | 飞猪旅行服务、公开当地资料和高德路线各有来源，缺少依据的信息不作为已验证结果。 |
-| **随时聊聊的伙伴** | 查询安排、整理清单、提出调整建议，行程变更先预览、再确认。 |
-| **记住喜欢的节奏** | 管理旅程、当天与长期记忆；近期反馈参与建议，长期偏好可编辑、停用或撤销。 |
-| **留下旅行片刻** | 收藏想去的地方，分享旅行手记，公开分享范围由你确认。 |
+| **J 人 / P 人都能顺手用** | 支持「安排到点 / 定个框架 / 随走随看」三种计划详略，与活动量解耦，支持按单日独立切换，并保留手动编辑与版本回看。 |
+| **贴合体力的出行比选** | 底部弹层横滑对比步行、公共交通与打车，结合高德核验路线、步行上限、禁用方式、带行李/陪长辈等约束及本地接驳提示。 |
+| **从感官出发的有源发现** | 按声音、光线、气味等感官偏好筛选并横滑选点，支持 2–3 处并排对比（区分感官线索与待现场核实项），保留飞猪与公开来源。 |
+| **随时聊聊的随行伙伴** | 查询安排、实查路线、整理清单并提出待确认调整；按会话保留草稿，支持单条「不用记忆和身体记录」隐私开关。 |
+| **记住节奏，留住片刻** | 分层管理单日、旅程与长期记忆（可编辑/停用/撤销），支持离线文字版导出、收藏待安排与可控范围的旅行手记分享。 |
 
 [用 2 分 37 秒，走进一次从身体感受出发的旅行 →](https://biotrip.eazylee.si/#film)
 
@@ -65,7 +65,7 @@ WHOOP 已支持恢复、睡眠、活动负荷和步数；没有设备，也能�
 
 **React 19 · TypeScript · Next.js / vinext · Cloudflare Workers · D1 · Workflows**
 
-阿里云百炼负责规划与随行对话，FlyAI 提供旅行服务检索，高德核验路线，WHOOP 提供可选的身体数据。用户授权、来源核验、日程约束和版本校验由服务端执行。
+阿里云百炼负责规划与随行对话（标准模型 API 与 5 个托管 Agent 均运行在 `qwen3.8-flash`），FlyAI 提供旅行服务检索，高德 MCP 核验路线，WHOOP 提供可选的身体数据。用户授权、来源核验、日程约束和版本校验由服务端执行。
 
 <details>
 <summary><strong>查看系统分工与数据边界</strong></summary>
@@ -136,7 +136,7 @@ pnpm lint
 pnpm run build:vinext
 ```
 
-截至 2026-10-23，486 项测试及 CI 检查通过，官网发布的 35 项线上检查通过。浏览器移动端仿真与实体手机验收分别记录，详见验证说明。
+截至 2026-12-13，530 项自动化测试、类型检查、Lint 及 CI 检查全部通过，已完成真实百炼 `qwen3.8-flash`、飞猪检索、高德 MCP 路线联调与线上部署检查。浏览器移动端仿真与实体手机验收分别记录，详见验证说明。
 
 </details>
 

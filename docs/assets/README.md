@@ -10,6 +10,6 @@
 
 素材指纹由 `src/lib/visual-assets.test.mjs` 校验。正式产品中的展示版本位于 `public/destinations/` 与 `public/ambience/`。
 
-README 横幅 `public/brand/readme-banner.webp` 使用内置 ImageGen 绘制，图标参考项目原有的 `public/biotrip-icon.svg`。横幅湖景为 AI 创作，不作为真实地点或商户照片。官网与影片中展示的 WHOOP 记录经本人授权，界面标明历史记录。
+README 横幅 `public/brand/readme-banner.webp` 使用内置 ImageGen 绘制，图标参考项目原有的 `public/biotrip-icon.svg`。横幅湖景为 AI 创作，不作为真实地点或商户照片。影片中展示的 WHOOP 记录经本人授权；新版产品截图（`public/landing/` 与 `docs/assets/showcase/`）使用示例旅程、主观自评、模拟路线与模拟 WHOOP 读数，展示处均作区分标注。
 
 第三方 Skill 保留 [`bailian/flyai-search-skill/LICENSE`](../../bailian/flyai-search-skill/LICENSE)。公开源代码不改变第三方素材各自的许可。

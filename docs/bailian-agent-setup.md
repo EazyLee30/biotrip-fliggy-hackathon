@@ -16,7 +16,7 @@ Provider 在任务开始时选择。上游运行失败不会悄悄更换 Provide
 
 - `BAILIAN_API_KEY`：标准百炼业务空间 API Key。
 - `BAILIAN_WORKSPACE_ID`、`BAILIAN_REGION`：与凭据对应的业务空间与地域。
-- `BAILIAN_PLAN_MODEL`：标准模型 API 配置，仓库当前使用 `qwen3.7-flash`。托管 Agent 的模型由各 Agent 自身配置决定。
+- `BAILIAN_PLAN_MODEL`：标准模型 API 配置，仓库当前使用 `qwen3.8-flash`。托管 Agent 的模型由各 Agent 自身配置决定（生产环境 5 个托管 Agent 当前均使用 `qwen3.8-flash`）。
 - `BAILIAN_MODEL_API_KEY`：可选，用于分离标准模型 API 和托管 Agent 的凭据。
 - `FLYAI_API_KEY`、`FLYAI_SIGN_SECRET`：服务端 FlyAI 只读搜索凭据。
 
@@ -30,6 +30,7 @@ Provider 在任务开始时选择。上游运行失败不会悄悄更换 Provide
 | 身体解读 | `BAILIAN_INSIGHT_AGENT_ID`、`BAILIAN_INSIGHT_ENVIRONMENT_ID` | 无工具、Skill、MCP 和旅行 Vault |
 | 当地资料 | `BAILIAN_LOCAL_INFO_AGENT_ID`、`BAILIAN_LOCAL_INFO_ENVIRONMENT_ID` | 公开资料检索，不接收 WHOOP 原始记录 |
 | 独立编排 | `BAILIAN_COMPOSE_AGENT_ID`、`BAILIAN_COMPOSE_ENVIRONMENT_ID` | 无工具会话，组合已核验来源与旅行节奏 |
+| 出行顾问 | `BAILIAN_MOBILITY_AGENT_ID`、`BAILIAN_MOBILITY_ENVIRONMENT_ID`、`BAILIAN_MOBILITY_MCP_SERVER_ID` | 仅挂载只读高德 MCP，不接收 WHOOP 或个人档案 |
 
 为库存会话设置 `BAILIAN_FLYAI_VAULT_ID`。导入 [`biotrip-flyai-search.zip`](../bailian/biotrip-flyai-search.zip) 前，应检查 [`Skill 源码`](../bailian/flyai-search-skill/SKILL.md) 中的域名与服务配置是否对应自己的部署。
 
