@@ -11,7 +11,7 @@ export const AGENT_TOOLS = [
   { name: "read_memory", description: "读取设置允许使用的旅行记忆", arguments: "{}" },
   { name: "get_body_context", description: "读取当前自评与近期调整结果", arguments: "{}" },
   { name: "search_travel", description: "按意图检索真实旅行产品或地点；不传身体、姓名或记忆原文", arguments: "{intents:[{kind:'flight'|'train'|'hotel'|'poi'|'marriott_hotel'|'marriott_package'|'keyword'|'semantic',city?,origin?,destination?,departureDate?,returnDate?,checkInDate?,checkOutDate?,keyword?,query?}]}" },
-  { name: "check_route", description: "核对已检索的交通用时及前后活动缓冲；没有路线依据时明确未知", arguments: "{activityId:string}" },
+  { name: "check_route", description: "按终点活动 ID 核对到达该站的路线和前后缓冲；用户提到具体站点时传该站 activityId，未指定时传下一站。用户要求查路时最多实查一段，未核实的细节必须说明", arguments: "{activityId:string}" },
   { name: "validate_itinerary", description: "服务端校验拟修改的完整安排和固定预约；不实际修改", arguments: "{action:{type:'edit',journeyId,version,operations:[...]}}" },
   { name: "propose_adjustment", description: "读取当前身体感受、预约及习惯，准备调整的依据；需要修改时输出action确认卡", arguments: "{}" },
   { name: "get_collections", description: "读取当前旅程待安排和旅行清单", arguments: "{}" },

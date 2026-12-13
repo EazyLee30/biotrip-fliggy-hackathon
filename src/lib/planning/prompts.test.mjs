@@ -88,3 +88,16 @@ test("composition caps inventory by category while preserving original source in
   assert.ok(data.flyai_sources.every((source) => sources[source.source_index].name === source.name));
   assert.equal(text.split("唯一预约字段").length - 1, 1);
 });
+
+test("an actual arrival sets the next usable local slot without inventing departure or travel hours",()=>{
+  const {data,text}=fixture({planningStyle:"flexible",companion:{
+    arrival:{date:"2026-10-03",time:"23:50",buffer:45},avoid:["taxi"],maxWalk:450,
+  }});
+  assert.equal(data.trip.planningStyle,"flexible");
+  assert.equal(data.arrival_local,"2026-10-04T00:35");
+  assert.equal(data.first_day_earliest_time,"00:35");
+  assert.equal(data.departure_utc,null);
+  assert.equal(data.travel_duration_hours,null);
+  assert.match(text,/禁止安排打车/);
+  assert.match(text,/450 米/);
+});

@@ -236,8 +236,15 @@ export function buildStageInput(
   const input: StageInput = {};
   for (const grant of grants) {
     if (grant === "itinerary") input.itinerary = gathered.itinerary;
-    if (grant === "trip") input.trip = gathered.trip;
-    if (grant === "preferences") input.preferences = gathered.preferences;
+    if (grant === "trip") {
+      input.trip = { ...gathered.trip };
+      if (!grants.includes("self_report")) {
+        delete input.trip.companion;
+        input.trip.itineraryText = "";
+      }
+    }
+    if (grant === "preferences" && gathered.preferences) input.preferences = grants.includes("self_report")
+      ? gathered.preferences : { ...gathered.preferences, savedMemory: "" };
     if (grant === "self_report") input.selfReport = gathered.selfReport;
     if (grant === "health_metrics" && gathered.healthMetrics !== undefined) {
       input.healthMetrics = gathered.healthMetrics;

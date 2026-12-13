@@ -31,8 +31,8 @@ BioTrip brings travel preferences, current self-reports and authorized WHOOP rec
 
 <p align="center">
   <img src="public/landing/today.webp" width="30%" alt="Today's itinerary and a check-in for how you feel" /> &nbsp;
-  <img src="public/landing/whoop-dashboard.webp" width="30%" alt="WHOOP dashboard: recovery, sleep, strain and steps" /> &nbsp;
-  <img src="public/landing/adjust-outcome.webp" width="30%" alt="Accepted changes and feedback after an adjustment" />
+  <img src="public/landing/whoop-dashboard.webp" width="30%" alt="Personal check-in and sample WHOOP readings" /> &nbsp;
+  <img src="public/landing/adjust-outcome.webp" width="30%" alt="Feedback after a rest and an optional preference for the next trip" />
 </p>
 
 <p align="center"><sub>Your day &nbsp; / &nbsp; Body records &nbsp; / &nbsp; Changes and feedback</sub></p>
@@ -45,7 +45,7 @@ Recent feedback within a journey shapes subsequent suggestions. One tired aftern
 
 WHOOP recovery, sleep, strain and steps are supported. Self-reports let you use the core experience without a device. **Support for additional wearable data sources is planned.**
 
-<sub>Actual product interfaces. WHOOP readings are authorized historical records. The Hangzhou journey and subjective fatigue changes illustrate a demonstration scenario.</sub>
+<sub>Screenshots of the BioTrip mobile interface use a sample itinerary, self-reported feelings and simulated WHOOP readings.</sub>
 
 ## With you along the way
 

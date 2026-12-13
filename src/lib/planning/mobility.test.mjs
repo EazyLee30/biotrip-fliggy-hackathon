@@ -23,7 +23,7 @@ test("official MCP output is bound through paired search/detail events, seconds 
   call(c, "walk", "maps_direction_walking", args); output(c, "walk", { route: { ...args, paths: [{ duration: "1680", distance: "2100" }] } });
   call(c, "drive", "maps_direction_driving", args); output(c, "drive", { route: { ...args, taxi_cost: "18", paths: [{ duration: "540", distance: "2100" }] } });
   call(c, "transit", "maps_direction_transit_integrated", { ...args, city: "杭州", cityd: "杭州" }); output(c, "transit", { route: { transits: [{ duration: "1200" }] } });
-  assert.deepEqual(c.result(), [{ toActivityId: "activity-temple", fromActivityId: "activity-westlake", walkMinutes: 28, taxiMinutes: 9, transitMinutes: 20, km: 2.1, taxiCostCny: 18 }]);
+  assert.deepEqual(c.result(), [{ ...args, walkMeters: 2100, toActivityId: "activity-temple", fromActivityId: "activity-westlake", walkMinutes: 28, taxiMinutes: 9, transitMinutes: 20, km: 2.1, taxiCostCny: 18 }]);
   output(c, "drive", { route: { paths: [{ duration: "1" }] } }); assert.equal(c.result()[0].taxiMinutes, 9);
 });
 test("missing fares stay missing; v5 cost.duration is accepted without inventing a taxi fare", () => {
@@ -76,4 +76,49 @@ test("accepting another edit that removes the verified route origin invalidates 
   assert.equal(reflow(itinerary, [move], trip, scope).itinerary[1].move.minutes, 9);
   const drop = { type: "drop", activityId: "activity-westlake" };
   for (const templates of [[move, drop], [drop, move]]) assert.throws(() => reflow(itinerary, templates, trip, scope), /路线起点已变化/);
+});
+
+test("public transit access includes walking, transfers and fare only for complete, recognised segments",()=>{
+ function transit(path){
+  const collector=createMobilityEvidence("杭州",[leg]);locations(collector);
+  assert.equal(call(collector,"bus","maps_direction_transit_integrated",{...args,city:"杭州",cityd:"杭州"}),null);
+  output(collector,"bus",{route:{transits:[{duration:"1620",...path}]}});
+  return collector.result()[0];
+ }
+ const ride={bus:{buslines:[{name:"a"}]},walking:{duration:"120",distance:"180"}};
+ const full=transit({cost:{transit_fee:"3"},segments:[ride,{...ride,walking:{duration:"180",distance:"200"}}]});
+ assert.equal(full.transitWalkMeters,380);assert.equal(full.transitWalkMinutes,5);
+ assert.equal(full.transfers,1);assert.equal(full.transitCostCny,3);
+ const mixed=transit({segments:[ride,{railway:{id:"train"}}]});
+ assert.equal(mixed.transitWalkMeters,undefined);assert.equal(mixed.transfers,undefined);
+ const partial=transit({walking_distance:"0",segments:[ride,{bus:{buslines:[{name:"b"}]}}]});
+ assert.equal(partial.transitWalkMeters,undefined);
+ assert.equal(transit({segments:[ride]}).transfers,0);
+ const amapReal=transit({
+  duration:"4370",
+  walking_distance:"2861",
+  segments:[
+   {walking:{origin:"120.2,30.2",destination:"120.2,30.2",distance:"94",duration:"79",steps:[{distance:"94"}]},bus:{buslines:[{name:"地铁1号线"}]},railway:{name:"",trip:""}},
+   {walking:{origin:"",destination:"",distance:"",duration:"",steps:[]},bus:{buslines:[{name:"地铁3号线"}]},railway:{name:"",trip:""}},
+   {walking:{origin:"120.1,30.2",destination:"120.1,30.2",distance:"2750",duration:"2927",steps:[{distance:"2750"}]},bus:{buslines:[]},railway:{name:"",trip:""}},
+  ],
+ });
+ assert.equal(amapReal.transfers,1);
+ assert.equal(amapReal.transitWalkMeters,2861);
+ assert.equal(amapReal.transitWalkMinutes,51);
+});
+test("directions must follow two unique in-city place matches, including detail responses",()=>{
+ const collector=createMobilityEvidence("杭州",[leg]);
+ assert.equal(call(collector,"drive","maps_direction_driving",args),"MOBILITY_UNEXPECTED_QUERY");
+ call(collector,"poi","maps_text_search",{keywords:"西湖",city:"杭州"});
+ output(collector,"poi",{pois:[{id:"a",name:"西湖",cityname:"惠州市",location:args.origin}]});
+ assert.equal(call(collector,"a","maps_search_detail",{id:"a"}),"MOBILITY_UNEXPECTED_QUERY");
+ const other=createMobilityEvidence("杭州",[leg]);
+ for(const [id,name,location] of [["a","西湖",args.origin],["b","灵隐寺",args.destination]]){
+   call(other,id,"maps_text_search",{keywords:name,city:"杭州"});
+   output(other,id,{pois:[{id,name}]});call(other,"d"+id,"maps_search_detail",{id});
+   output(other,"d"+id,{id,name,location,cityname:id==="a"?"惠州市":"杭州市"});
+ }
+ assert.equal(call(other,"wrong-city","maps_direction_walking",args),"MOBILITY_UNEXPECTED_QUERY");
+ assert.deepEqual(other.result(),[]);
 });

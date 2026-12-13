@@ -184,3 +184,16 @@ test("POI retrieval failure degrades without discarding verified inventory or st
   assert.equal(result.inventory, inventory);
   assert.deepEqual(plain(qa.calls.find(call => call.gathered).gathered.pois), []);
 });
+
+test("missing must-see wishes are surfaced and unverified transfers cannot override transport limits",async()=>{
+  const qa=setup({composePlan:async()=>({...plan, adjustments:[],itinerary:[
+    {name:"西湖日落", time:"17:20", move:{mode:"taxi",minutes:5}},
+  ]})});
+  qa.request.input.trip.companion={avoid:["taxi"],wishes:[
+    {name:"西湖边看日落",priority:"must"},{name:"灵隐寺",priority:"must"},{name:"下午茶",priority:"maybe"}
+  ]};
+  const result=await qa.run();
+  assert.equal(result.plan.itinerary[0].move,undefined);
+  assert.match(result.plan.adjustments.join(""),/灵隐寺/);
+  assert.doesNotMatch(result.plan.adjustments.join(""),/西湖|下午茶/);
+});

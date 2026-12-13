@@ -52,7 +52,7 @@ export async function preparePlanning(accountId: string, raw: unknown) {
   const fixedItems:ScheduleItem[] = reservations?.fixedItems ?? schedule.filter(item=>item.fixed).map(item=>({...item,date:item.date ?? timing.arrivalDate}));
   const usage = await memoryUsage(accountId,reservations?.input ?? input,body.includeMemory !== false, typeof body.journeyId === "string" ? body.journeyId : null);
   return { ...usage, mode:"plan" as const, timing, fixedItems,
-    includeWhoop:body.includeWhoop === true, isNearOrOngoingTrip:isNearOrOngoingTrip(input,timing) };
+    includeWhoop:body.includeWhoop === true && (await memorySettings(accountId)).useWhoop, isNearOrOngoingTrip:isNearOrOngoingTrip(input,timing) };
 }
 export function generatedPlan(outcome: PlanningOutcome, timing: TripTiming): JourneyGeneratedPlan {
   const generated: JourneyGeneratedPlan = { source:"live",retrievedAt:outcome.provenance.requestedAt,
@@ -78,12 +78,12 @@ export async function prepareAdjustment(accountId: string, raw: unknown) {
   try { adjustment = validateAdjustmentRequest(raw, journey); }
   catch (error) { throw new JourneyError(400, "INVALID_ADJUSTMENT_REQUEST", error instanceof Error ? error.message : "调整资料无效。"); }
   const draft = adjustmentDraft(journey, adjustment);
-  const input = validateInput(draft);
+  const input = validateInput(adjustment.includeBody===false ? {...draft, bodyFeedback:"",moodFeedback:"", fatigue:null,subjectiveStress:null} : draft);
   if (!input) throw new JourneyError(400, "INVALID_INPUT", "当前旅程资料不完整，请先补充。");
   const timing = resolveTripTiming(input);
   const usage = await memoryUsage(accountId, input, adjustment.includeMemory, journey.id);
-  const recentAdjustments=await listAdjustmentRecords(accountId,journey.id);
+  const recentAdjustments=adjustment.includeBody===false ? [] : await listAdjustmentRecords(accountId,journey.id);
   return { ...usage, mode:"adjust" as const, journey, adjustment, draft, timing, recentAdjustments,
     fixedItems: journey.plan!.plan.itinerary.filter(item => item.fixed),
-    includeWhoop: adjustment.includeWhoop, isNearOrOngoingTrip: isNearOrOngoingTrip(input, timing) };
+    includeWhoop: adjustment.includeWhoop && adjustment.includeBody !== false && (await memorySettings(accountId)).useWhoop, isNearOrOngoingTrip: isNearOrOngoingTrip(input, timing) };
 }

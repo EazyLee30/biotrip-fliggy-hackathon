@@ -1,7 +1,3 @@
-.root { max-width:720px; margin:0 auto; display:grid; gap:24px; padding-top:20px; color:#203d35; }
-.intro > span,.caption { font-size:12px; color:#697b6b; line-height:1.7; }
-.intro h1 { margin:10px 0!important; font-size:30px!important; }
-.intro p { color:#697b6b; font-size:14px; }
 .summary { display:grid; gap:12px; width:100%; padding:16px 18px; border:1px solid #dfe5d9; border-radius:16px; background:#f0f2e9; color:#294938; text-align:left; font:inherit; }
 button.summary { cursor:pointer; }
 .summaryHeading { display:flex; align-items:center; justify-content:space-between; gap:10px; font-size:12px; }
@@ -12,10 +8,27 @@ button.summary { cursor:pointer; }
 .summaryValues strong { font-size:20px; font-weight:550; margin-left:6px; color:#294938; font-variant-numeric:tabular-nums; }
 .summaryValues small { display:block; margin-top:3px; font-size:10px; }
 .summaryTime { color:#697b6b; font-size:11px; }
-.empty { display:grid; justify-items:start; gap:14px; padding:24px; background:#eef0e6; border-radius:20px; }
-.empty h2 { font-size:22px!important; }
-.empty p { font-size:14px; color:#627360; line-height:1.7; }
-.empty button,.link { display:flex; align-items:center; gap:12px; min-height:48px; padding:12px 0; border:0; background:none; color:#355c45; font:inherit; cursor:pointer; }
-.link { border-top:1px solid #dfe5d9; text-align:left; }
-.link small { display:block; color:#6b7e6c; font-size:12px; margin-top:4px; }
-.summary:focus-visible,.link:focus-visible,.empty button:focus-visible { outline:2px solid #2f6654; outline-offset:4px; }
+
+.root {max-width:760px;width:100%;margin:4px auto 0;display:grid;gap:12px;grid-template-columns:minmax(0,1fr);color:#193c32;font:400 14px/1.5 var(--sans)}
+.summary {border:0;gap:9px;border-radius:17px;padding:14px 16px;background:#ecf2e9}
+.summaryValues strong{font-size:17px}
+.summaryValues small,.summaryTime{font-size:12px;color:#586d5c;line-height:1.4}
+.self,.device,.root .link {background:white;padding:14px;border:0;border-radius:18px}
+.heading,.link,.today,.today button,.history h3{display:flex;align-items:center;gap:8px}
+.heading,.today{justify-content:space-between}
+.heading{padding-inline:2px;margin:1px 0 9px}
+.self .heading h2,.root .history h3{font:600 16px/1.43 var(--sans);margin:0;color:#1a3f33}
+.heading small,.today>span,.link small,.history small{font-size:12px;font-weight:420;color:#557060}
+.today {border-top:1px solid #e8eee6;margin:9px 1px -4px;padding-top:7px;min-height:36px}
+.today>span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.today button{font:560 13px/1.4 var(--sans);cursor:pointer;color:#205b41;background:none;flex:none;min-height:40px;gap:4px;border:0;padding:0 3px}
+.root .link{width:100%;border:0;text-align:left;cursor:pointer;font:540 14px/1.45 var(--sans);min-height:53px;color:#285a41;gap:10px}
+.root .link span{flex:1}
+.device .link{padding:0}
+.device span small{display:block;margin-top:2px}
+.device .sync{margin-top:7px;border-top:1px solid #e6ede3}
+.root .breathe{background:#e8f0ee;color:#325d57}
+.root .sync summary{font-size:13px;padding:12px 0 6px;cursor:pointer;color:#375c42}
+.root .history{margin-top:10px;padding-top:13px;border-top:1px solid #e6ede3}
+.root .history h3{font-size:14px;margin-bottom:8px}
+.root .history small{margin-left:auto}

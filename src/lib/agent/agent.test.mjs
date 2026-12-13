@@ -163,12 +163,12 @@ function fixture(options = {}) {
     "@/lib/body-journey": body,
     "@/lib/planning/service": {
       preparePlanning: async () => {},
-      prepareAdjustment: async () => {},
+      prepareAdjustment: options.prepareAdjustment ?? (async () => {}),
     },
     "@/lib/planning/jobs": {
-      createPlanningJob: async () => ({
+      createPlanningJob: options.createPlanningJob ?? (async () => ({
         job: { id: "job-1", state: "queued" },
-      }),
+      })),
     },
     "@/lib/planning/dispatch": { dispatchPlanningJob: async () => {} },
     "@/lib/adjust/request": request,
@@ -622,7 +622,7 @@ test("daily proactive suggestion uses only remaining schedule facts and protects
     id: "journey",
     status: "active",
     planCurrent: true,
-    draft: { trip: { destinationTimezone: "Asia/Shanghai" } },
+    draft: { trip: { companion:{reminders:"all"},destinationTimezone: "Asia/Shanghai" } },
     plan: {
       plan: {
         itinerary: ["10:00", "12:00", "14:00"].map((time) => ({
@@ -1424,4 +1424,62 @@ test("confirmed chat removal is atomically moved into the journey backlog", asyn
     assert.equal(pending[0].activity.id, activity.id);
     assert.equal((await f.journeys.getJourney(A, j.id)).plan.plan.itinerary.length, 1);
   } finally { f.sqlite.close(); }
+});
+
+test("a one-turn refusal survives tool calls and job creation, even when a model includes tags",async()=>{
+  const prepared=[], queued=[];
+  const f=fixture({prepareAdjustment:async (_,body)=>prepared.push(body),createPlanningJob:async (_,id,body)=>{queued.push(body);return {job:{id,state:"queued"}};}});
+  try{
+    const j=await f.create(),conversationId=await f.store.createConversation(A,j.id);
+    await f.memory.saveMemory(A,{note:"一般不吃辣",scope:"global"});
+    const first=f.chatWith(async()=>({reply:"已看过今天的行程。"}));
+    await first(A,{conversationId,messageId:"other_turn_before_private",text:"历史消息别传"},new AbortController().signal,()=>{});
+    const next=f.chatWith(async input=>{
+      assert.equal(input.bodyContext,null);assert.equal(input.memories.length,0);assert.equal(input.autoMemory,false);
+      assert.equal(input.messages.length,1);
+      assert.doesNotMatch(JSON.stringify(input.messages),/历史消息别传/);
+      if (!input.round) return {reply:"先核对行程",tools:[{name:"get_body_context",arguments:{}},{name:"read_memory",arguments:{}}]};
+      return {reply:"保留预约，先看一看怎么少走。",action:{type:"consult",journeyId:j.id,version:j.version,tags:["legs_tired"],instruction:"保留预约，看看路线"}};
+    });
+    const response=await next(A,{conversationId,messageId:"private_adjustment_turn",text:"不要打车，少走路，最多 400 米。",privateTurn:true,includeMemory:true},new AbortController().signal,()=>{});
+    assert.equal(response.card.state,"applied");assert.equal(response.card.access.body,false);
+    assert.equal(prepared.length,1);assert.equal(queued.length,1);
+    for(const body of [...prepared,...queued]){
+      assert.equal(body.includeMemory,false);assert.equal(body.includeWhoop,false);assert.equal(body.includeBody,false);
+      assert.equal(body.checkIn.tags.length,0);assert.equal(body.checkIn.fatigue,null);
+      assert.ok(body.mobility.avoid.includes("taxi"));assert.equal(body.mobility.maxWalk,400);
+    }
+    assert.equal((await f.journeys.getJourney(A,j.id)).version,j.version);
+  }finally{f.sqlite.close();}
+});
+
+test("a day style command is local, needs confirmation and never rewrites the itinerary or the overall pace",async()=>{
+ const f=fixture();
+ try{
+  const j=await f.create(),conversationId=await f.store.createConversation(A,j.id);
+  const chat=f.chatWith(async()=>{assert.fail("an explicit style change should not send a model request")});
+  const ask=(messageId,text)=>chat(A,{conversationId,messageId,text},new AbortController().signal,()=>{});
+  const initial=await ask("day_style_switch_one","第一天我想当P人");
+  assert.equal(initial.card.action.type,"day_style");
+  assert.equal(initial.card.requiresApproval,true);assert.equal(initial.card.state,"proposed");
+  assert.equal(initial.card.action.style,"flexible");
+  assert.equal((await f.journeys.getJourney(A,j.id)).version,j.version);
+  await f.actions.decideAction(A,initial.card.id,{decision:"discard"});
+  assert.equal((await f.journeys.getJourney(A,j.id)).version,j.version);
+  const discarded=await ask("day_style_switch_superseded","第一天随走随看");
+  const second=await ask("day_style_switch_two","第一天切换成安排到点");
+  await assert.rejects(f.actions.decideAction(A,discarded.card.id,{decision:"apply"}),{code:"ACTION_NOT_AVAILABLE"});
+  const result=await f.actions.decideAction(A,second.card.id,{decision:"apply"});
+  assert.equal(result.journey.draft.trip.companion.days["2030-10-20"],"structured");
+  assert.equal(result.journey.draft.trip.planningStyle,j.draft.trip.planningStyle);
+  assert.equal(result.journey.draft.trip.paceLevel,j.draft.trip.paceLevel);
+  assert.deepEqual(result.journey.plan.plan.itinerary,j.plan.plan.itinerary);
+  await f.actions.decideAction(A,second.card.id,{decision:"apply"});
+  assert.equal((await f.journeys.getJourney(A,j.id)).version,j.version+1);
+  const stale=await ask("day_style_switch_three","第一天随走随看");
+  await f.journeys.updateJourneyCompanion(A,j.id,{version:j.version+1,companion:{days:{"2030-10-20":"structured"},reminders:"off"}});
+  await assert.rejects(f.actions.decideAction(A,stale.card.id,{decision:"apply"}),{code:"JOURNEY_CHANGED"});
+  const outside=await ask("day_style_switch_four","第二天切换成P人模式");
+  assert.equal(outside.card,undefined);assert.match(outside.content,/哪一天/);
+ }finally{f.sqlite.close();}
 });

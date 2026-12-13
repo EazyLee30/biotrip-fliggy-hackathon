@@ -33,8 +33,8 @@ BioTrip 将旅行偏好、当下自评和经授权的 WHOOP 记录带进规划�
 
 <p align="center">
   <img src="public/landing/today.webp" width="30%" alt="今日行程：查看下一站，记录当下感受" /> &nbsp;
-  <img src="public/landing/whoop-dashboard.webp" width="30%" alt="WHOOP 数据看板：恢复、睡眠、活动负荷与步数" /> &nbsp;
-  <img src="public/landing/adjust-outcome.webp" width="30%" alt="调整结果：预留休息时间，并记录调整后的感受" />
+  <img src="public/landing/whoop-dashboard.webp" width="30%" alt="身体记录与 WHOOP 示例数据" /> &nbsp;
+  <img src="public/landing/adjust-outcome.webp" width="30%" alt="休息后记录感受，并选择是否让助手记住偏好" />
 </p>
 
 <p align="center"><sub>今日行程 &nbsp; / &nbsp; 身体记录 &nbsp; / &nbsp; 调整与反馈</sub></p>
@@ -47,7 +47,7 @@ BioTrip 将旅行偏好、当下自评和经授权的 WHOOP 记录带进规划�
 
 WHOOP 已支持恢复、睡眠、活动负荷和步数；没有设备，也能通过自评使用核心功能。**后续将支持更多可穿戴设备的数据源。**
 
-<sub>以上为实际产品界面。WHOOP 展示本人授权的历史记录；杭州旅程与疲劳评分变化用于演示操作流程。</sub>
+<sub>以上截图来自 BioTrip 移动端，使用示例旅程、自评和模拟 WHOOP 读数。</sub>
 
 ## 一路相伴的能力
 
@@ -111,6 +111,7 @@ pnpm dev:vinext
 | [服务接入](docs/platform-access-checklist.md) | 百炼、FlyAI、WHOOP 与账号配置 |
 | [部署指南](docs/cloudflare-deployment.md) | Worker、D1 迁移与生产环境 |
 | [百炼配置](docs/bailian-agent-setup.md) | 规划 Provider、Agent 与权限边界 |
+| [旅行助手体验](docs/companion-experience.md) | 安排详略、身体感受、感官偏好与交通选择的验收路径 |
 | [高德接入](docs/amap-mobility-setup.md) | 独立出行顾问与真实路线依据 |
 | [邮箱登录](docs/email-auth-setup.md) | 发信域名与登录邮件 |
 | [验证说明](docs/verification.md) | 检查命令、覆盖范围与已知限制 |

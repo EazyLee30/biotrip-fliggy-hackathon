@@ -1,3 +1,4 @@
+import { SENSES, type PlanningStyle } from "./companion";
 import { randomUUID } from "node:crypto";
 import { getDatabase } from "@/lib/database";
 import type { JourneyDraft, JourneyFeedbackInput } from "@/lib/journey-types";
@@ -40,14 +41,16 @@ export type LearnedPreference = {
 };
 
 const RHYTHM_LABELS: Record<string, string> = {
-  flexible: "留白探索",
-  structured: "有序安排",
+  flexible: "随走随看",
+  outline: "定个框架",
+  structured: "安排到点",
 };
 const INTENTION_LABELS: Record<string, string> = {
   安静恢复: "静心修复",
   慢慢探索: "平衡探索",
   补充活力: "自然感官之旅",
-  未指定: "城市随心漫游",
+  城市随心漫游:"城市随心漫游",
+  未指定:"未指定",
 };
 const TONE_LABELS: Record<string, string> = {
   松林绿: "松林绿",
@@ -84,7 +87,7 @@ export const PREFERENCE_LABELS: Record<PreferenceKind, Record<string, string>> =
   rhythm: RHYTHM_LABELS,
   pace: PACE_LABELS,
   guardrail: GUARDRAIL_LABELS,
-  ambience: Object.fromEntries(["安静少噪", "自然气息", "柔和光线", "人少宽松", "慢节奏", "少走路"].map(value => [value, value])),
+  ambience: Object.fromEntries(SENSES.map(value => [value, value])),
   intention: INTENTION_LABELS,
   tone: TONE_LABELS,
   food: {},
@@ -145,7 +148,7 @@ export function signalsFromDraft(draft: JourneyDraft, source: PreferenceSource =
     if (enabled === true) addSignals(signals, "guardrail", [key], source);
   }
   addSignals(signals, "ambience", draft.ambientPreferences ?? [], source);
-  if (draft.intention) addSignals(signals, "intention", [draft.intention], source);
+  if (draft.intention && draft.intention!=="未指定") addSignals(signals, "intention", [draft.intention], source);
   if (draft.colorTone && draft.colorTone !== "未指定") addSignals(signals, "tone", [draft.colorTone], source);
   addSignals(signals, "service", draft.trip?.requestedServices ?? [], source);
   if (draft.trip?.foodPreferences) addSignals(signals, "food", [draft.trip.foodPreferences], source);
@@ -208,7 +211,7 @@ export async function learnFromProfile(accountId: string, profile: {
   const signals = signalsFromDraft({
     ambientPreferences: profile.sensoryPreferences,
     trip: {
-      planningStyle: profile.travelStyle === "structured" ? "structured" : "flexible",
+      planningStyle: profile.travelStyle === "structured" ? "structured" : profile.travelStyle === "flexible" ? "flexible" : "outline",
       foodPreferences: profile.foodPreferences,
       destinationCity: profile.homeCity,
     },
@@ -261,7 +264,7 @@ function strongest(preferences: LearnedPreference[], kind: PreferenceKind, minim
 
 export type PreferenceDefaults = {
   paceLevel?: "gentle" | "balanced" | "active";
-  planningStyle?: "flexible" | "structured";
+  planningStyle?: PlanningStyle;
   intention?: string;
   colorTone?: string;
   ambientPreferences?: string[];
@@ -303,7 +306,7 @@ export function preferenceDefaults(preferences: LearnedPreference[]): Preference
 
   return {
     paceLevel: pace?.value === "gentle" || pace?.value === "balanced" || pace?.value === "active" ? pace.value : undefined,
-    planningStyle: rhythm?.value === "structured" || rhythm?.value === "flexible" ? rhythm.value : undefined,
+    planningStyle: rhythm?.value === "structured" || rhythm?.value === "flexible" || rhythm?.value === "outline" ? rhythm.value : undefined,
     intention: intention?.value,
     colorTone: tone?.value,
     ambientPreferences: ambience.map((entry) => entry.value),

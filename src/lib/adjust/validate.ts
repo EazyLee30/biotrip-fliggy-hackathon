@@ -1,4 +1,4 @@
-import type { ItineraryItem, ItineraryOperation } from "../itinerary-edit";
+import type { ItineraryItem } from "../itinerary-edit";
 import type { ActivityKind, JourneyTripDraft } from "../journey-types";
 import { feasible, reflow, ReflowError } from "./reflow";
 import { activityTags } from "./tags";
@@ -21,7 +21,8 @@ import {
 
 export type ReliefSource = { name: string; url: string; category: string; kind: ProposalSource["kind"]; price?: string | null; imageUrl?: string };
 /** Figures for reaching one activity from the one before it, read from the map tool's output. */
-export type RouteFact = { toActivityId: string; fromActivityId?: string; fromActivityName?: string; km?: number; walkMinutes?: number; transitMinutes?: number; taxiMinutes?: number; taxiCostCny?: number };
+import { freshRoute, routeChoices, transferMinutes, type RouteFact } from "../route-options";
+export type {RouteFact} from "../route-options";
 export type AdvisorContext = {
   itinerary: readonly ItineraryItem[];
   trip: JourneyTripDraft;
@@ -71,15 +72,23 @@ function build(row: Record<string, unknown>, context: AdvisorContext): { templat
     if (!item || !["walk", "transit", "taxi"].includes(String(row.mode))) return null;
     const mode = row.mode as "walk" | "transit" | "taxi";
     const fact = context.routes.find((route) => route.toActivityId === item.id);
-    const minutes = fact && (mode === "walk" ? fact.walkMinutes : mode === "transit" ? fact.transitMinutes : fact.taxiMinutes);
+    const rules=context.trip.companion??{};
+    const choice=routeChoices(fact??{toActivityId:item.id!},rules).find(entry=>entry.mode===mode);
+    if(!choice || choice.blockers.some(block=>block!=="未查到时长"))return null;
+    const minutes=choice.minutes;
     if (!fact || minutes === undefined) return { templates: [{ type: "swap_move", activityId: item.id!, mode, basis: "unverified" }], effect: { basis: "none" } };
-    const fare = mode === "taxi" ? fact.taxiCostCny : undefined;
+    const fare = choice.cost;
+    const comparable=item.move?.basis==="amap" && item.move.fromActivityId===fact.fromActivityId && item.move.minutes && item.move.allowance!==undefined;
     return {
-      templates: [{ type: "swap_move", activityId: item.id!, mode, minutes, basis: "amap",
+      templates: [{ type: "swap_move", activityId: item.id!, mode, minutes, allowance:choice.allowance, basis: "amap",
+        ...(fact.checkedAt?{checkedAt:fact.checkedAt}:{}),
+        ...(choice.walking!==undefined?{walking:choice.walking}:{}),
+        ...(choice.transfers!==undefined?{transfers:choice.transfers}:{}),
         ...(fact.fromActivityId ? { fromActivityId: fact.fromActivityId, fromActivityName: fact.fromActivityName } : {}),
         ...(mode === "taxi" && fact.km !== undefined ? { km: fact.km } : {}), ...(fare !== undefined ? { costCny: fare } : {}) }],
       effect: { basis: "amap",
-        ...(fact.walkMinutes !== undefined && mode !== "walk" ? { walkMinutes: -fact.walkMinutes, timeMinutes: minutes - fact.walkMinutes } : {}),
+        ...(comparable && item.move?.mode==="walk" && fact.walkMinutes !== undefined && mode === "transit" && fact.transitWalkMinutes!==undefined ? { walkMinutes: fact.transitWalkMinutes-fact.walkMinutes } : {}),
+        ...(comparable ? { timeMinutes: minutes + choice.allowance - transferMinutes(item) } : {}),
         ...(fare !== undefined ? { costCny: [fare, fare] as [number, number] } : {}) },
     };
   }
@@ -147,11 +156,13 @@ function targets(proposal: Proposal): string[] {
   return proposal.templates.flatMap((template) => "activityId" in template ? [template.activityId] : template.afterActivityId ? [template.afterActivityId] : []);
 }
 function signature(proposal: Proposal) {
-  return proposal.templates.map((template) => `${template.type}:${"activityId" in template ? template.activityId : template.afterActivityId ?? ""}`).join("|");
+  return proposal.templates.map((template) => `${template.type}:${template.type==="swap_move"?template.mode:""}:${"activityId" in template ? template.activityId : template.afterActivityId ?? ""}`).join("|");
 }
 
 /** A sourced advisor proposal replaces the instant one that makes the same edit to the same activity. */
 export function mergeProposals(instant: readonly Proposal[], advisor: readonly Proposal[]): Proposal[] {
+  const verified = new Set(instant.filter(p=>p.effect.basis==="amap").map(signature));
+  advisor=advisor.filter(p=>!verified.has(signature(p)));
   const covered = new Set(advisor.map(signature));
   const kinds = new Set(advisor.flatMap((proposal) => proposal.templates.map((template) => `${proposal.angle}:${template.type}`)));
   return [...advisor, ...instant.filter((proposal) => !covered.has(signature(proposal))
@@ -165,7 +176,7 @@ export function markConflicts(proposals: readonly Proposal[], itinerary: readonl
     const first = proposals[a], second = proposals[b];
     if (!first.templates.length || !second.templates.length) continue;
     const shared = targets(first).some((id) => targets(second).includes(id)) && first.templates.some((template) => template.type !== "add_stop") && second.templates.some((template) => template.type !== "add_stop");
-    if (shared || !feasible(itinerary, [...first.templates, ...second.templates], trip, scope)) {
+    if (shared || !feasible(itinerary, [...first.templates, ...second.templates], trip, scope) || !feasible(itinerary,[...second.templates,...first.templates],trip,scope)) {
       conflicts.get(first.id)!.add(second.id); conflicts.get(second.id)!.add(first.id);
     }
   }
@@ -173,6 +184,11 @@ export function markConflicts(proposals: readonly Proposal[], itinerary: readonl
 }
 
 /** Resolves an accepted set against the current itinerary; a conflict among them is reported by name. */
+export function expiredTransfer(proposal: Proposal, now: number) {
+  return proposal.templates.some(template =>
+    template.type === "swap_move" && template.basis === "amap" && !freshRoute(template.checkedAt, now));
+}
+
 export function resolveAccepted(proposals: readonly Proposal[], accepted: readonly string[], itinerary: readonly ItineraryItem[], trip: JourneyTripDraft, scope: AdjustScope) {
   const chosen = accepted.map((id) => {
     const proposal = proposals.find((entry) => entry.id === id);
@@ -183,19 +199,16 @@ export function resolveAccepted(proposals: readonly Proposal[], accepted: readon
     const rival = chosen.find((entry) => entry !== proposal && proposal.conflictsWith?.includes(entry.id));
     if (rival) throw new ReflowError(`「${proposal.title}」与「${rival.title}」不能同时采纳，请只保留一项。`);
   }
-  let current = itinerary.slice();
-  const operations: ItineraryOperation[] = [];
-  for (const proposal of chosen) {
-    if (!proposal.templates.length) continue;
-    try {
-      const result = reflow(current, proposal.templates, trip, scope);
-      current = result.itinerary; operations.push(...result.operations);
-    } catch (error) {
-      if (error instanceof ReflowError) throw new ReflowError(`「${proposal.title}」与已选的其他建议冲突：${error.message}`);
-      throw error;
-    }
+  const templates=chosen.flatMap(proposal=>proposal.templates);
+  if(!templates.length)return {operations:[],itinerary:itinerary.slice(),proposals:chosen};
+  try {
+    // Re-check origins against the whole selection. A third edit can invalidate an earlier route.
+    const result=reflow(itinerary,templates,trip,scope);
+    return {operations:result.operations,itinerary:result.itinerary,proposals:chosen};
+  } catch(error) {
+    if(error instanceof ReflowError)throw new ReflowError(chosen.map(p=>"「"+p.title+"」").join("、")+"无法同时应用。"+error.message);
+    throw error;
   }
-  return { operations, itinerary: current, proposals: chosen };
 }
 
 export type BundleName = "minimal" | "easy" | "treat";

@@ -2,3 +2,65 @@
 @keyframes breathe{50%{transform:scale(1.08);background:#edf1e3}}
 @media(max-width:600px){.root{margin-top:14px}.stage h1{font-size:27px!important}.choice{padding:22px}.stepper{margin-bottom:28px}.choiceHead{margin-bottom:16px}.choice h2{font-size:23px!important}.footer{padding:8px}}
 @media(prefers-reduced-motion:reduce){.breathingLeaf{animation:none}.primary,.choice,.stepper i{transition:none}}
+
+.root .stage .intro,.root .stage .quiet,.root .stage .tags button,.root .stage .effects span{color:#45614f!important;font-size:14px!important;line-height:1.55}
+.root .stage .tags button{min-height:44px;padding:10px 14px}
+.root .stage .tags button[aria-pressed=true]{background:#23583d;color:#fff!important}
+.root .stage h3{font-size:16px;margin:14px 0 6px}
+.root .stepper,.root .stage .kicker{font-size:13px;color:#426150}
+.root .stage .choice,.root .stage .primary{scroll-margin-block:95px 112px}
+.root .stage .textButton,.root .stage .links button{min-height:44px;color:#28553c;font-size:14px}
+
+.root {width:100%;margin:2px auto 0;padding:0 0 14px;min-width:0;font:400 14px/1.5 var(--sans)}
+.root .stepper{margin:0 0 14px;font-size:12px}
+.root .stage h1{font:610 21px/1.4 var(--sans)!important;margin:0 0 14px!important;letter-spacing:0!important}
+.stage .feeling,.stage .budget,.stage .planCard,.stage .difference{background:white;border:1px solid #203d3510;border-radius:19px;padding:14px;margin-bottom:12px}
+.stage .feeling{padding:10px 12px 14px}
+.stage .budget {padding:14px 14px 10px;display:grid;gap:9px}
+.root .stage .budget h3,.enhanceSettings h3{font-size:15px!important;margin:0!important}
+.budget label {display:flex;align-items:center;justify-content:space-between;min-height:44px;font-size:14px}
+.root .stage .tags,.enhanceSettings .tags{gap:7px;margin:10px 0 0;padding:0}
+.root .stage .feeling .tags{border-top:1px solid #eaf0e8;padding-top:12px}
+.root .stage .tags button,.enhanceSettings .tags button{min-height:40px;padding:7px 13px;font-size:13px!important;background:#f4f7f1;border:1px solid #eef3eb}
+.root .stage .tags button[aria-pressed=true],.enhanceSettings .tags button[aria-pressed=true]{background:#225942;color:white!important}
+.primary,.root .stage .primary{background:#225942;color:white;font:560 15px/1.4 var(--sans);border-radius:14px;padding:10px 12px;min-height:46px;margin:0}
+.root .stage .afterButton{text-align:center;font-size:12px;color:#536e5e;margin:10px 0}
+.root .stage .protected {border:none;margin:0 0 14px;padding:0 1px;min-height:29px;font-size:13px;color:#3b6049}
+.protected svg{flex:none}
+.stage .planCard{margin:10px 0 4px;padding:16px}
+.stage .planCard h2 {display:flex;align-items:baseline;gap:8px;font:600 17px/1.45 var(--sans)!important;color:#173f30;margin:0}
+.planCard h2 svg{flex:none;align-self:flex-start;margin-top:3px}
+.root .stage .planCard p,.root .stage .planCard ul{font:400 14px/1.6 var(--sans);color:#496455;margin:9px 0 12px}
+.planCard ul{padding:0 0 0 19px}
+.planCard li{margin:4px 0}
+.benefits {display:flex;gap:6px;flex-wrap:wrap;margin:0 0 16px}
+.benefits span{font-size:12px;border-radius:8px;padding:4px 7px;color:#315c44;background:#eef4e9}
+.enhance {min-height:50px;font-size:14px;padding:13px 3px}
+.enhanceSettings{padding:3px 0;border:none}
+.enhanceSettings label{min-height:50px}
+.enhanceSettings p{margin-bottom:2px!important}
+.root .stage .links{margin:6px 0}
+.root .stage .links button,.root .stage .textButton{font-size:13px}
+.root .stage .quiet{font-size:13px!important;margin-bottom:10px!important}
+.stage .difference{padding:0 14px}
+.difference article {padding:12px 0;gap:10px}
+.difference article:last-child {border-bottom:0}
+.difference small {font-size:12px;color:#47634e}
+.difference p {font-size:14px;line-height:1.45;margin-top:4px!important}
+.difference .before {font-size:13px;color:#6d796e!important}
+.compareMore summary,.root .stage .proposalReasons summary {cursor:pointer;padding:13px 1px;line-height:1.5;font-size:13px;color:#355d48;min-height:44px}
+.root .stage .proposalReasons details {padding:0}
+.compareMore .comparison {margin:5px 0}
+.stage .footer {border-radius:16px;margin-top:14px;padding:7px 9px;background:#fffffff2;box-shadow:0 2px 18px #142c2012;bottom:calc(4px + env(safe-area-inset-bottom));z-index:2}
+@media(min-width:760px){.root{margin:18px auto}.root .stage h1{font-size:24px!important}.stage .planCard{padding:20px}}
+.stage .difference .before{text-decoration:none}.difference p>span{display:inline-block;font-size:12px;color:#46735c;margin-right:4px}.difference .before span{color:inherit}.difference article small{font-size:13px;font-weight:560;color:#183a2c}
+
+button.checkBack{width:100%;display:flex;align-items:center;justify-content:center;gap:7px;min-height:48px;cursor:pointer;padding:10px 14px;border:none;border-radius:15px;color:#225942;background:#e9f1e4;font:520 14px/1.4 var(--sans);text-align:left}
+.checkBack span{flex:1}.checkBack small{font-size:13px}
+.after{display:grid;gap:12px;font:400 14px/1.5 var(--sans);color:#1c4133}
+.after .outcomes{margin:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.after .outcomes button{min-width:0;min-height:74px;gap:6px;font-size:13px;padding:10px 2px}
+.after h3{font-size:15px;margin:0}.after h3 small{font-weight:400;margin-left:8px;color:#58725f}
+.after p{font-size:13px;margin:0;color:#54695b}
+.after .followupToggle{margin:0;min-height:44px}
+.followResult:empty{display:none}

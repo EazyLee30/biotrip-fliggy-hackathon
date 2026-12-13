@@ -1,4 +1,5 @@
 "use client";
+import { StatusNotice } from "./ui/notices";
 
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
@@ -65,7 +66,7 @@ export default function PasswordSecurity({ email, hasPassword, onSaved }: Props)
           <button type="submit" className="account-submit" disabled={busy}>{busy ? "正在保存…" : "保存登录密码"}</button></>}
         <button type="button" className="account-resend" disabled={busy} onClick={() => { setOpen(false); setPassword(""); setConfirmation(""); setCode(""); setSent(false); setError(""); setMessage(""); }}>收起</button>
       </form>}
-      {message && <p className="account-message" role="status">{message}</p>}{error && <p className="account-error" role="alert">{error}</p>}
+      <StatusNotice text={error||message} kind={error?"error":"success"}/>
     </div>
   </section>;
 }

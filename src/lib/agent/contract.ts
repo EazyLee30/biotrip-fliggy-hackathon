@@ -1,3 +1,4 @@
+import {priorityOf,STYLES,STYLE_KEYS,dayStyle,type PlanningStyle} from "../companion";
 import {
   applyItineraryOperations,
   type ItineraryOperation,
@@ -37,11 +38,19 @@ export function validateAnswer(
     if (!object(raw.action)) return invalid("助手操作格式无效。");
     const a = raw.action;
     if (
-      ["edit", "plan", "consult", "restore", "collection", "checkin", "feedback"].includes(String(a.type)) &&
+      ["edit", "day_style", "plan", "consult", "restore", "collection", "checkin", "feedback"].includes(String(a.type)) &&
       (!journey || a.journeyId !== journey.id || a.version !== journey.version)
     )
       return invalid("助手选择的旅程或版本已变化，请重新发送。");
     switch (a.type) {
+      case "day_style": {
+        if(!journey?.planCurrent||!journey.plan||journey.status==="completed"||typeof a.date!=="string"||!journey.plan.plan.itinerary.some(item=>item.date===a.date)||a.date<destinationClock(journey.draft.trip?.destinationTimezone??"Asia/Shanghai").date||!STYLE_KEYS.includes(a.style as PlanningStyle))return invalid("请选旅程里尚未结束的一天。");
+        const style=a.style as PlanningStyle, prior=dayStyle(journey.draft.trip,a.date);
+        answer.action={type:"day_style",journeyId:journey.id,version:journey.version,date:a.date,style};
+        answer.title=a.date+" · 仅这一天";
+        answer.summary="从「"+STYLES[prior].name+"」切换到「"+STYLES[style].name+"」。地点和时间都不变。";
+        break;
+      }
       case "edit": {
         if (
           !journey?.plan ||
@@ -95,6 +104,7 @@ export function validateAnswer(
             if (typeof op.sourceUrl !== "string" || !known.has(op.sourceUrl))
               return invalid("活动来源未经检索核验。");
           }
+          if (op.move !== undefined)return invalid("交通请通过查路线进行核对，不能直接填入路线数据。");
           if (op.fixed === true || op.confirmFixed === true)
             return invalid("助手不能自动确认固定预约变更。");
           const result = applyItineraryOperations(
@@ -118,6 +128,11 @@ export function validateAnswer(
             )
               return invalid("不能把活动安排到过去。");
           }
+          for(const protectedItem of current){
+            if(priorityOf(protectedItem,journey.draft.trip?.companion)!=="must")continue;
+            const updated=result.itinerary.find(i=>i.id===protectedItem.id);
+            if(!updated||updated.date!==protectedItem.date||updated.time!==protectedItem.time||updated.name!==protectedItem.name||updated.durationMin!==protectedItem.durationMin)return invalid("这次修改会影响必去心愿，请先保留它或手动修改优先级。");
+          }
           current = result.itinerary;
           operations.push(op as ItineraryOperation);
         }
@@ -139,12 +154,12 @@ export function validateAnswer(
           colorTone: "未指定",
           fatigue: null,
           subjectiveStress: null,
-          ambientPreferences: [],
+          ambientPreferences: a.type === "plan" ? journey?.draft.ambientPreferences ?? [] : [],
           profileMemoryNotes: "",
           ...parsed,
           consent: false,
           trip: {
-            planningStyle: "flexible",
+            planningStyle: "outline",
             paceLevel: "balanced",
             itineraryText: "",
             requestedServices: [
@@ -155,7 +170,9 @@ export function validateAnswer(
             ],
             foodPreferences: "",
             returnDate: "",
+            ...(a.type === "plan" ? journey?.draft.trip : {}),
             ...parsed.trip,
+            ...(a.type === "plan" && journey?.draft.trip?.companion ? { companion: journey.draft.trip.companion } : {}),
           },
         });
         for (const key of ["originCity", "destinationCity"] as const) {
@@ -293,6 +310,7 @@ export function requiresItineraryApproval(
 ): boolean {
   return (
     action.type === "create" ||
+    action.type === "day_style" ||
     action.type === "edit" ||
     action.type === "restore" ||
     action.type === "collection" ||

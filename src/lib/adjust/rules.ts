@@ -1,3 +1,5 @@
+import { transferMinutes } from "../route-options";
+import { priorityOf } from "../companion";
 import type { ItineraryItem } from "../itinerary-edit";
 import type { JourneyTripDraft } from "../journey-types";
 import { feasible } from "./reflow";
@@ -50,20 +52,38 @@ export function instantProposals(input: InstantInput): Proposal[] {
   };
   const low = status.energy === "low";
 
+  // Offer an optional extension only when explicitly requested and a real gap exists.
+  if(status.energy==="high" && needs.size===0 && status.reasons.some(r=>r.signal==="self_tag")){
+    const day=itinerary.filter(item=>item.date===scope.date&&item.progress?.state!=="skipped");
+    for(const [index,place] of day.entries()){
+      const next=day[index+1];
+      if(!next || !place.durationMin || !["experience","sight"].includes(place.kind??"") || !place.id || place.name==="在这里随心看看" || place.time<scope.fromTime)continue;
+      const end=Math.ceil((minutesOf(place.time)+place.durationMin)/5)*5;
+      const gap=minutesOf(next.time)-end-(transferMinutes(next)||30);
+      if(gap<30)continue;
+      offer({id:"instant:explore:"+place.id,tier:"instant",angle:"pace",title:"喜欢「"+place.name+"」的话，多留 20 分钟",
+        reason:"后面留得出空档。可以在原地多看看、听听四周的声音，也可以随时离开。下一站时间不动。",signals:["self_tag"],
+        effect:{basis:"estimate",timeMinutes:20},templates:[{type:"add_stop",date:scope.date,afterActivityId:place.id,durationMin:20,name:"在这里随心看看",kind:"experience",effort:1,detail:"在上一站多留一会儿，想走时就走。"}]});
+      if(proposals.length)break;
+    }
+  }
+
   // A pause before the most demanding stretch still ahead.
   if (needs.has("rest") || low) {
     const hardest = today.filter((item) => item.effort >= 2).sort((a, b) => b.effort * b.minutes - a.effort * a.minutes)[0];
     if (hardest) {
       const position = today.findIndex((item) => item.id === hardest.id);
       const before: ActivityLoad | undefined = today[position - 1];
+      const arrival=itinerary.find(i=>i.id===hardest.id);
+      const reserve=transferMinutes(arrival) || (arrival?.move?.mode==="none"?0:15);
       const length = low ? 45 : 30;
       if (!before || !["rest", "meal", "relax", "stay"].includes(before.kind)) {
         const template: AdjustTemplate = { type: "add_stop", date: scope.date, durationMin: length, effort: 1,
           ...GENERIC_STOP_COPY.rest,
-          ...(before ? { afterActivityId: before.id } : { time: clockOf(Math.max(minutesOf(scope.fromTime), minutesOf(hardest.time) - length)) }) };
+          ...(before ? { afterActivityId: before.id } : { time: clockOf(Math.max(minutesOf(scope.fromTime), minutesOf(hardest.time) - length - reserve)) }) };
         offer({ id: `instant:rest:${hardest.id}`, tier: "instant", angle: "pace",
           title: `「${hardest.name}」之前先歇 ${length} 分钟`,
-          reason: `这是今天接下来最费体力的一段，先坐下来缓一缓；后面的灵活安排会顺延，固定预约不动。`,
+          reason: `这一段走动较多，先在原地坐一会儿。给转场预留 ${reserve} 分钟，固定预约不动。`,
           signals: signalsFor(status, ...BODY, "schedule_density"), effect: { restMinutes: length, timeMinutes: length, basis: "estimate" }, templates: [template] });
       }
     }
@@ -74,11 +94,14 @@ export function instantProposals(input: InstantInput): Proposal[] {
     const leg = today.find((item) => !["rest", "stay"].includes(item.kind) && item.effort >= 2)
       ?? today.find((item) => !["rest", "stay"].includes(item.kind));
     const current = leg && itinerary.find((item) => item.id === leg.id)?.move?.mode;
-    if (leg && current !== "taxi") {
-      const mode = stance === "treat" || (low && stance !== "save") ? "taxi" as const : "transit" as const;
-      if (current !== mode) offer({ id: `instant:move:${leg.id}`, tier: "instant", angle: "mobility",
-        title: mode === "taxi" ? `去「${leg.name}」这一段，打车过去` : `去「${leg.name}」这一段，改坐公共交通`,
-        reason: mode === "taxi" ? "少走一段路，把体力留给到了以后。距离与车费以地图和打车软件为准。" : "少走一段路，也不多花什么钱。线路与时长以地图为准。",
+    const rules=trip.companion;
+    if (leg && current !== "taxi" && !rules?.maxWalk && !rules?.traits?.some(t=>["stepFree","seated"].includes(t))) {
+      const preferTaxi=(stance==="treat" || (low&&stance!=="save"))&&!rules?.traits?.includes("motion");
+      const modes:("taxi"|"transit")[]=preferTaxi?["taxi","transit"]:["transit","taxi"];
+      const mode=modes.find(m=>!rules?.avoid?.includes(m)&&!(m==="taxi"&&rules?.traits?.includes("motion")));
+      if (mode && current !== mode) offer({ id: `instant:move:${leg.id}`, tier: "instant", angle: "mobility",
+        title: mode === "taxi" ? `去「${leg.name}」这一段，考虑打车` : `去「${leg.name}」这一段，看看公共交通`,
+        reason: mode === "taxi" ? "先核对等车时间和下车点到入口的距离。这里仅标记偏好，车费和路线待查。" : "看看有没有直达车。进出站步行、换乘和车费还需要查路线。" ,
         signals: signalsFor(status, ...BODY), effect: { basis: "none" },
         templates: [{ type: "swap_move", activityId: leg.id, mode, basis: "unverified" }] });
     }
@@ -109,7 +132,8 @@ export function instantProposals(input: InstantInput): Proposal[] {
 
   // Move the last optional outing to tomorrow, or shorten it on the final day.
   if (low && today.filter((item) => !item.fixed).length >= 2) {
-    const last = [...today].reverse().find((item) => !item.fixed && ["sight", "experience", "other"].includes(item.kind));
+    const optional = [...today].reverse().filter(item=>!item.fixed && priorityOf(item,trip.companion)!=="must" && ["sight","experience","other"].includes(item.kind));
+    const last = optional.find(item=>priorityOf(item,trip.companion)==="maybe") ?? optional[0];
     const tomorrow = nextDate(scope.date);
     if (last && tomorrow <= scope.throughDate) {
       const ahead = dayLoad(eligible, tomorrow);
@@ -117,7 +141,7 @@ export function instantProposals(input: InstantInput): Proposal[] {
       const slot = !ahead.length || minutesOf(ahead[0].time) - (9 * 60 + 30) >= last.minutes ? 9 * 60 + 30 : Math.ceil(end / 30) * 30;
       offer({ id: `instant:postpone:${last.id}`, tier: "instant", angle: "pace",
         title: `「${last.name}」挪到明天`,
-        reason: "今天少排一项，明天精神好一点再去。开放时间与预约请自行核对。",
+        reason: "今天可以多歇一会儿。明天如果还想去，先核对开放时间。",
         signals: signalsFor(status, ...BODY, "schedule_density"), effect: { timeMinutes: -last.minutes, basis: "estimate" },
         templates: [{ type: "postpone", activityId: last.id, date: tomorrow, time: clockOf(slot) }] });
     } else if (last && last.minutes >= 60) {
@@ -155,7 +179,7 @@ export function instantProposals(input: InstantInput): Proposal[] {
   if ((needs.has("rest") || low) && !proposals.some(proposal=>proposal.templates.length)) {
     const length=low?45:30;
     offer({id:`instant:rest:${scope.date}`,tier:"instant",angle:"pace",title:`下一段空档，先歇 ${length} 分钟`,
-      reason:"把已经开始的安排完整留住，在它结束后留一段休息时间。",signals:signalsFor(status,...BODY),
+      reason:"找一段空档坐下来歇歇，已经开始的安排和预约都留着。",signals:signalsFor(status,...BODY),
       effect:{restMinutes:length,timeMinutes:length,basis:"estimate"},
       templates:[{type:"add_stop",date:scope.date,time:scope.fromTime,durationMin:length,effort:1,...GENERIC_STOP_COPY.rest}]});
   }

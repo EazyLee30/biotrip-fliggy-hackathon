@@ -1,3 +1,4 @@
+import {transferMinutes} from "../route-options";
 import type { ItineraryActivity } from "../journey-types";
 import { activityTags, minutesOf } from "./tags";
 export class ActivityProtectionError extends Error { readonly code = "ACTIVITY_PROTECTED"; }
@@ -27,14 +28,14 @@ export function assertNoNewOverlaps(before: readonly ItineraryActivity[], after:
       const x = span(a,after), y = span(b,after);
       const first = x.start <= y.start ? a : b, second = first === a ? b : a;
       const overlap = Math.min(x.end, y.end) - Math.max(x.start, y.start);
-      const travelOverlap = span(first,after).end + (second.move?.minutes ?? 0) - span(second,after).start;
+      const travelOverlap = span(first,after).end + transferMinutes(second) - span(second,after).start;
       if (overlap <= 0 && travelOverlap <= 0) continue;
       const oldA = before.find(row => row.id === a.id), oldB = before.find(row => row.id === b.id);
       if (oldA && oldB && oldA.date === oldB.date) {
         const oldX = span(oldA,before), oldY = span(oldB,before);
         const oldFirst = oldX.start <= oldY.start ? oldA : oldB, oldSecond = oldFirst === oldA ? oldB : oldA;
         const oldOverlap = Math.min(oldX.end, oldY.end) - Math.max(oldX.start, oldY.start);
-        const oldTravel = span(oldFirst,before).end + (oldSecond.move?.minutes ?? 0) - span(oldSecond,before).start;
+        const oldTravel = span(oldFirst,before).end + transferMinutes(oldSecond) - span(oldSecond,before).start;
         if (overlap <= oldOverlap && travelOverlap <= oldTravel && a.time === oldA.time && b.time === oldB.time && a.date === oldA.date && b.date === oldB.date) continue;
       }
       throw new ActivityProtectionError(`「${first.name}」与「${second.name}」的活动或交通时间重叠，请留出完整时间。`);

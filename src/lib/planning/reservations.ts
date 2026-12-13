@@ -1,5 +1,6 @@
+import {priorityOf} from "../companion";
 import { JourneyError } from "@/lib/journeys";
-import { identifyGeneratedActivities, validActivityId } from "@/lib/itinerary-edit";
+import { identifyGeneratedActivities, invalidateChangedTransfers, validActivityId } from "@/lib/itinerary-edit";
 import { isCalendarDate, parseSchedule, type PlannerInput, type ScheduleItem } from "@/lib/planner-input";
 import { resolveTripTiming } from "@/lib/trip-timing";
 import type { Journey, JourneyGeneratedPlan } from "@/lib/journey-types";
@@ -24,7 +25,7 @@ function datedReservationJourney(journey: Journey): Journey {
   if (journey.planCurrent === false || !isCalendarDate(trip?.departureDate) || !trip.departureTimezone || !trip.destinationTimezone)
     throw new JourneyError(409,"RESERVATION_DATE_UNKNOWN","旧行程的原始预约日期暂时无法确认，请先核对原旅行日期。");
   let arrivalDate: string;
-  try { arrivalDate = resolveTripTiming({trip:{departureDate:trip.departureDate,departureTimezone:trip.departureTimezone,destinationTimezone:trip.destinationTimezone,returnDate:trip.returnDate ?? ""}}).arrivalDate; }
+  try { arrivalDate = resolveTripTiming({trip:{departureDate:trip.departureDate,departureTimezone:trip.departureTimezone,destinationTimezone:trip.destinationTimezone,returnDate:trip.returnDate ?? "",companion:trip.companion}}).arrivalDate; }
   catch { throw new JourneyError(409,"RESERVATION_DATE_UNKNOWN","旧行程的原始预约日期暂时无法确认，请先核对原旅行日期。"); }
   return {...journey,plan:{...journey.plan,plan:{...journey.plan.plan,itinerary:journey.plan.plan.itinerary.map(item=>item.date ? item : {...item,date:arrivalDate})}}};
 }
@@ -55,14 +56,14 @@ export function reservationBaseline(journey: Journey, raw: unknown, window?: Dat
     const edit = edits.find(edit => edit.activityId === item.id);
     return edit ? { ...item, date: edit.date, time: edit.time, fixed: edit.fixed } : { ...item };
   }).sort((a, b) => `${a.date}T${a.time}`.localeCompare(`${b.date}T${b.time}`));
-  const constraints = itinerary.filter(item => item.fixed || activityIsProtected(item, clock));
+  const constraints = itinerary.filter(item => item.fixed || priorityOf(item,journey.draft.trip?.companion)==="must" || activityIsProtected(item, clock));
   if (window) for (const item of [...constraints, ...itinerary.filter(item => seen.has(item.id!))]) {
     if (!item.date || item.date < window.arrivalDate || item.date > window.endDate)
       throw new JourneyError(400, "INVALID_SCHEDULE", `预约「${item.name}」不在新的旅行日期内，请在卡片里选择日期。`);
   }
   // Old flexible activities may be displaced by this reservation; the model
   // reschedules those later. Two protected intervals cannot be displaced.
-  try { assertNoNewOverlaps(original.filter(item => item.fixed || activityIsProtected(item, clock)), constraints); }
+  try { assertNoNewOverlaps(original.filter(item => item.fixed || priorityOf(item,journey.draft.trip?.companion)==="must" || activityIsProtected(item, clock)), constraints); }
   catch (error) { protectedError(error); }
   const shadow: Journey = { ...journey, plan: journey.plan ? { ...journey.plan, plan: { ...journey.plan.plan, itinerary } } : null };
   return { original:originalJourney, shadow, edits, constraints };
@@ -94,18 +95,25 @@ export function planningReservations(journey: Journey, raw: unknown, input: Plan
 export function identifyReservationCandidate(journey: Journey, shadow: Journey, generated: JourneyGeneratedPlan, now = new Date()) {
   const identified = identifyGeneratedActivities(generated, journey.id, shadow.plan);
   const clock = clockFor(journey, now);
-  const locked = shadow.plan?.plan.itinerary.filter(item => item.fixed || activityIsProtected(item, clock)) ?? [];
+  const locked = shadow.plan?.plan.itinerary.filter(item => item.fixed || priorityOf(item,journey.draft.trip?.companion)==="must" || activityIsProtected(item, clock)) ?? [];
   const itinerary = identified.plan.itinerary.map(item => {
     const matches = locked.filter(old => signature(old) === signature(item));
     const unique = identified.plan.itinerary.filter(other => signature(other) === signature(item)).length === 1;
     return matches.length === 1 && unique ? { ...matches[0] } : item;
   });
+  // A locked stop can survive a replan while the approach to it changes.
+  invalidateChangedTransfers(shadow.plan?.plan.itinerary ?? [], itinerary);
   return { ...identified, plan: { ...identified.plan, itinerary } };
 }
 
 /** Validate against the pending authorization and against the original overlap baseline. */
 export function protectReservationCandidate(journey: Journey, shadow: Journey, next: JourneyGeneratedPlan, now = new Date()) {
   if (!journey.plan || !shadow.plan) return;
+  for (const item of shadow.plan.plan.itinerary) {
+    if(priorityOf(item,journey.draft.trip?.companion)!=="must") continue;
+    if(!next.plan.itinerary.some(i=>i.id===item.id&&signature(item)===signature(i)&&i.durationMin===item.durationMin))
+      throw new JourneyError(409,"WISH_PROTECTED","这次方案漏了你标为必去的「"+item.name+"」，原行程保留。");
+  }
   try {
     assertProtectedActivities(shadow.plan.plan.itinerary, next.plan.itinerary, { clock: clockFor(journey, now), fixed: true });
     // A collision introduced by the pending edit is not a grandfathered overlap.

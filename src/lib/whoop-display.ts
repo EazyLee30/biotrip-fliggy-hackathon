@@ -1,5 +1,7 @@
+import {currentReading} from "./current-health";
 /** Browser-safe display state. Authorisation and a successful data read differ. */
 export type WhoopSummary = {
+  observedAt?:Record<"recovery"|"sleep"|"cycle",string|null>;
   recoveryScore: number | null; hrvRmssdMilli: number | null; restingHeartRate: number | null;
   sleepMinutes: number | null; sleepPerformance: number | null; cycleStrain: number | null;
   cycleSteps: number | null; measuredAt: string | null; scoreState?: string; cycleScoreState?: string;
@@ -58,8 +60,16 @@ export function applyWhoopResponse(current: WhoopDisplay, payload: WhoopSummaryR
 export function whoopStatusLabel(status: WhoopDisplayStatus) {
   return ({ checking: "读取授权中", not_connected: "未授权", connected: "授权已保存", syncing: "读取中", synced: "读取成功", partial: "部分读取失败", empty: "近期暂无记录", failed: "读取失败", reauthorization_required: "需要重新授权" })[status];
 }
-export function whoopMetricLabel(state: WhoopDisplay, value: number | null | undefined, key?: keyof WhoopSummary) {
-  if (value != null && Number.isFinite(value)) return state.status === "syncing" || state.retained && (!key || state.status !== "partial" || state.retainedFields.includes(key)) ? "上次成功读数" : "WHOOP 最近记录";
+export function whoopMetricLabel(state: WhoopDisplay, value: number | null | undefined, key?: keyof WhoopSummary, now=Date.now()) {
+  if (value != null && Number.isFinite(value)) {
+    if(state.status==="syncing"||state.retained&&(!key||state.status!=="partial"||state.retainedFields.includes(key)))return "上次成功读数";
+    if(state.summary?.observedAt&&key){
+      const stamp=state.summary.observedAt[key.startsWith("cycle")?"cycle":key.startsWith("sleep")?"sleep":"recovery"];
+      if(!stamp)return "记录时间未知";
+      if(!currentReading(stamp,now))return "较早读数 · 仅供回顾";
+    }
+    return "WHOOP 最近记录";
+  }
   if (state.status === "failed" || state.status === "partial") return "本次未读取到";
   if (state.status === "reauthorization_required") return "重新授权后可读取";
   if (state.status === "syncing" || state.status === "checking") return "正在读取…";
@@ -74,4 +84,10 @@ export async function readWhoopResponse(response: Response): Promise<WhoopSummar
   const value: unknown = await response.json().catch(() => null);
   if (!value || typeof value !== "object" || Array.isArray(value)) return { error: "WHOOP 返回的数据暂时无法读取，请重试。" };
   return value as WhoopSummaryResponse;
+}
+
+// Cards share a device heading. Keep exceptions next to the affected number.
+export function whoopMetricNote(...args: Parameters<typeof whoopMetricLabel>) {
+  const label = whoopMetricLabel(...args);
+  return label === "WHOOP 最近记录" ? null : label;
 }

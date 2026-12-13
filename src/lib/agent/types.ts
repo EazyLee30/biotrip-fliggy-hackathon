@@ -18,6 +18,7 @@ export type AgentAction =
       version: number;
       operations: ItineraryOperation[];
     }
+  | { type: "day_style"; journeyId: string; version: number; date:string; style:import("../companion").PlanningStyle }
   | { type: "create"; draft: JourneyDraft }
   | { type: "plan"; journeyId: string; version: number; draft: JourneyDraft }
   | {
@@ -44,6 +45,9 @@ export type ActionCard = {
   action: AgentAction;
   state: "proposed" | "applying" | "applied" | "discarded" | "failed";
   requiresApproval?: boolean;
+  /** Sealed by the server when the request is made, also for deferred approvals. */
+  access?: { body:boolean; memory:boolean; whoop:boolean };
+  mobility?: import("../companion").MobilityRules;
   result?: ActionResult;
   preview?: Array<{ before: string; after: string }>;
   verifiedSources?: string[];

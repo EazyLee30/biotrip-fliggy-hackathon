@@ -99,3 +99,12 @@ test("malformed responses become retryable failures and keep prior good data", a
   assert.equal(result.status, "failed");
   assert.deepEqual(plain(result.summary), readings);
 });
+
+test("a new sleep record never makes an old recovery score look current",()=>{
+ const now=Date.parse("2027-04-08T05:00:00Z");
+ const summary={...readings,observedAt:{recovery:"2027-04-01T05:00:00Z",sleep:"2027-04-08T03:00:00Z",cycle:null}};
+ const display=applyWhoopResponse(EMPTY_WHOOP_DISPLAY,{connected:true,summary,syncStatus:"synced"},true);
+ assert.match(whoopMetricLabel(display,summary.recoveryScore,"recoveryScore",now),/较早/);
+ assert.match(whoopMetricLabel(display,summary.sleepMinutes,"sleepMinutes",now),/最近/);
+ assert.match(whoopMetricLabel(display,summary.cycleStrain,"cycleStrain",now),/未知/);
+});

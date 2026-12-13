@@ -349,3 +349,24 @@ test("disabled or edited onboarding memory stops prefilling structured preferenc
   assert.equal(onboarding.onboardingDefaults([{...item,sourceId:"pace:forged"}]).paceLevel,undefined);
  } finally {sqlite.close();}
 });
+
+test("day style and priority are account-owned, versioned and keep the current plan intact",async()=>{
+  const {journeys,sqlite}=fixture();
+  try{
+    const trip=await journeys.saveGeneratedJourney(ACCOUNT,{draft:DRAFT,generated:PLAN});
+    const item=trip.plan.plan.itinerary[0];
+    const change={version:trip.version,planningStyle:"outline",ambientPreferences:["安静少噪","喜欢茶香"],companion:{days:{[item.date]:"structured"},priorities:{[item.id]:"must"},avoid:["taxi"],maxWalk:500}};
+    await assert.rejects(journeys.updateJourneyCompanion(OTHER,trip.id,change),{code:"JOURNEY_NOT_FOUND"});
+    await assert.rejects(journeys.updateJourneyCompanion(ACCOUNT,trip.id,{...change,companion:{days:{"2099-12-31":"flexible"}}}),/行程已经变化/);
+    const updated=await journeys.updateJourneyCompanion(ACCOUNT,trip.id,change);
+    assert.equal(updated.version,trip.version+1);assert.equal(updated.planCurrent,true);
+    assert.deepEqual(updated.plan.plan.itinerary,trip.plan.plan.itinerary);
+    assert.equal(updated.draft.trip.companion.priorities[item.id],"must");
+    assert.equal(updated.draft.trip.companion.days[item.date],"structured");
+    await assert.rejects(journeys.updateJourneyCompanion(ACCOUNT,trip.id,change),e=>e.status===409);
+    for(const move of [{mode:"walk",basis:"amap",minutes:1},{mode:"walk",basis:"unverified",minutes:1},{mode:"taxi",basis:"unverified"}]){
+      await assert.rejects(journeys.updateJourneyItinerary(ACCOUNT,trip.id,{version:updated.version,operations:[{type:"edit",index:0,activityId:item.id,move}]}),/路线比较|已经被排除/);
+    }
+    assert.equal((await journeys.getJourney(ACCOUNT,trip.id)).version,updated.version);
+  }finally{sqlite.close();}
+});

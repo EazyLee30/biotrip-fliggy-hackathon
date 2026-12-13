@@ -1,0 +1,75 @@
+.picker {
+  padding: 0;
+  border: 0;
+  min-width: 0;
+  margin: 18px 0;
+  display: grid;
+  gap: 8px;
+  width: 100%;
+}
+.picker legend {
+  font-size: 15px;
+  color: #254536;
+  font-weight: 600;
+  margin-bottom: 9px;
+}
+.picker label {
+  display: flex !important;
+  align-items: flex-start !important;
+  gap: 10px;
+  min-height: 48px;
+  border: 1px solid #cbd7cb;
+  border-radius: 16px;
+  padding: 14px !important;
+  box-sizing: border-box;
+  margin: 0 !important;
+  color: #254536 !important;
+  cursor: pointer;
+}
+.picker label[data-checked="true"] {
+  background: #ebf3e6;
+  border-color: #508156;
+}
+.picker label span {
+  min-width: 0;
+  display: grid;
+  gap: 5px;
+  overflow-wrap: anywhere;
+}
+.picker label strong,
+.diff strong {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.picker small,
+.diff del {
+  font-size: 14px !important;
+  color: #496155 !important;
+  line-height: 1.6;
+}
+.picker input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  accent-color: #25583b;
+  margin: 2px 0;
+}
+.picker .warning,
+.diff .warning {
+  color: #8e441f !important;
+}
+.diff {
+  display: grid;
+  gap: 10px;
+  font-size: 14px;
+  line-height: 1.6;
+  margin: 14px 0;
+}
+.diff > div {
+  display: grid;
+  gap: 4px;
+  padding-left: 12px;
+  border-left: 2px solid #799977;
+  overflow-wrap: anywhere;
+}

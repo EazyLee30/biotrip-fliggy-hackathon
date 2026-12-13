@@ -1,0 +1,19 @@
+
+/* App-only scrolling. Keep normal browser scrollbars on desktop pages and all public content. */
+[data-biotrip-app] { --bt-moss:#205541;--bt-ink:#193d32;--bt-sub:#607268;--bt-bg:#f6f7f2;--bt-surface:#fff;--bt-rule:#e4e9e1;--bt-mist:#e8f0e7; }
+html:has([data-biotrip-app]) { scroll-behavior:auto;scroll-padding-block:calc(62px + env(safe-area-inset-top)) calc(90px + env(safe-area-inset-bottom)); }
+[data-biotrip-app] :where(button,a){-webkit-tap-highlight-color:transparent; touch-action:manipulation;}
+[data-biotrip-app] :where(button,a):focus-visible {outline:2px solid #29755a;outline-offset:2px;}
+[data-biotrip-app] :where(input,select,textarea){font-size:16px}
+@media(max-width:899px),(hover:none) and (pointer:coarse) {
+  :where(html,body):has([data-biotrip-app]),body:has([data-biotrip-app]) * {scrollbar-width:none}
+  :where(html,body):has([data-biotrip-app])::-webkit-scrollbar,body:has([data-biotrip-app]) *::-webkit-scrollbar {display:none;width:0;height:0}
+  :where(html,body):has([data-biotrip-app]){overscroll-behavior-x:none;background:#f6f7f2}
+  [data-biotrip-app] textarea {resize:none!important}
+  [data-biotrip-app] {font-family:var(--sans);-webkit-text-size-adjust:100%;text-size-adjust:100%}
+  [data-biotrip-app] :where(button,a) {scroll-margin-block:8px}
+  [data-biotrip-app] :where([role=dialog]) {scroll-padding-block:12px}
+}
+@media(prefers-reduced-motion:reduce){
+  [data-biotrip-app] *,[data-biotrip-app] *::before,[data-biotrip-app] *::after{scroll-behavior:auto!important;transition-duration:0s!important;animation-duration:0.01ms!important;animation-iteration-count:1!important;}
+}

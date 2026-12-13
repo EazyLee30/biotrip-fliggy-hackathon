@@ -28,3 +28,20 @@
 .history summary { min-height:44px;cursor:pointer;color:#466a55;font-size:14px; }
 .error { font-size:13px;color:#a34534;padding:12px 0; }
 @media(prefers-reduced-motion:reduce) {.feelings button {transition:none;}}
+
+.checkin .eyebrow,.checkin .scaleEnds,.load .loadHead span,.load .legend{font-size:13px;color:#445e4e}
+.checkin .feelings button{color:#426451;min-height:68px}
+.checkin .feelings button[aria-pressed=true]{background:#22583f;color:#fff}
+.checkin .feelings button:focus-visible{outline:3px solid #a77e35;outline-offset:2px}
+
+.checkin[data-inline] {padding:0;margin:0;border:none;background:transparent}
+.checkin[data-inline] .feelings {gap:6px}
+.checkin[data-inline] .feelings button {background:transparent;gap:4px;border-radius:14px;min-height:65px;padding:5px 0;font-size:12px;color:#495f54;transition:background .2s ease,transform .2s}
+.checkin[data-inline] .feelings svg {width:32px;height:32px;color:#205a43;fill:#c3e5bd;stroke-width:1.9}
+.checkin[data-inline] .feelings button:nth-child(2) svg {fill:#daebbd;color:#456332}
+.checkin[data-inline] .feelings button:nth-child(3) svg {fill:#f8e6b7;color:#886327}
+.checkin[data-inline] .feelings button:nth-child(4) svg {fill:#ffdac2;color:#964c2c}
+.checkin[data-inline] .feelings button:nth-child(5) svg {fill:#f2cacc;color:#8c4648}
+.checkin[data-inline] .feelings svg path{fill:none}
+.checkin[data-inline] .feelings button[aria-pressed=true] {background:#edf5ed;color:#1b513d;box-shadow:inset 0 0 0 1.5px #3b7f5c;font-weight:600;border-color:transparent}
+@media(hover:hover){.checkin[data-inline] .feelings button:hover{background:#eef4e9}}

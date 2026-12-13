@@ -143,8 +143,8 @@ test("advisor rows are rebuilt from retrieved sources and map facts, never from 
   assert.equal(relief.templates[0].name, sources[0].name); assert.equal(relief.templates[0].kind, "relax");
   assert.deepEqual(relief.effect.costCny, [128, 128]); assert.equal(relief.effect.basis, "source");
   assert.deepEqual(relief.signals, ["self_fatigue"]);
-  assert.deepEqual({ ...taxi.templates[0] }, { type: "swap_move", activityId: "activity-dinner", mode: "taxi", minutes: 9, basis: "amap", km: 2.1, costCny: 18 });
-  assert.deepEqual({ ...taxi.effect }, { basis: "amap", walkMinutes: -28, timeMinutes: -19, costCny: [18, 18] });
+  assert.deepEqual({ ...taxi.templates[0] }, { type: "swap_move", activityId: "activity-dinner", mode: "taxi", minutes: 9, allowance:15, basis: "amap", km: 2.1, costCny: 18 });
+  assert.deepEqual({ ...taxi.effect }, { basis: "amap", costCny: [18, 18] });
   const unverified = parseAdvisorProposals({ proposals: [advice({ angle: "mobility", template: "swap_move", activity_id: "activity-night", mode: "transit", source_index: -1, source_name: "" })] }, context());
   assert.deepEqual({ ...unverified.proposals[0].templates[0] }, { type: "swap_move", activityId: "activity-night", mode: "transit", basis: "unverified" });
   assert.deepEqual({ ...unverified.proposals[0].effect }, { basis: "none" });
@@ -173,4 +173,40 @@ test("accepted proposals apply in order, and a conflicting pair is named rather 
   const treat = bundle(all, "treat", "treat"), minimal = bundle(all, "minimal", "balanced");
   assert.ok(treat.includes(relief.id));
   assert.ok(minimal.length <= 2 && !minimal.includes(relief.id) && !minimal.includes(drop.id));
+});
+
+test("a proposed rest leaves a verified drive and the traveller's allowance before an unchanged must-see",()=>{
+ const origin=row("arrive","11:00","茶馆",{durationMin:45,progress:{state:"completed"}});
+ const destination=row("wetland","14:30","杭州植物园",{kind:"experience",effort:3,durationMin:60,move:{fromActivityId:origin.id,fromActivityName:origin.name,mode:"taxi",basis:"amap",minutes:11,allowance:15}});
+ const itinerary=[origin,destination,...plan().filter(i=>i.date===next)];
+ const settings={...trip,companion:{priorities:{[destination.id]:"must"}}};
+ const proposal=instantProposals({itinerary,trip:settings,scope,status:low(),stance:"balanced"}).find(p=>p.id==="instant:rest:"+destination.id);
+ assert.ok(proposal);
+ const result=resolveAccepted([proposal],[proposal.id],itinerary,settings,scope).itinerary;
+ assert.equal(result[1].time,"13:19");assert.equal(result[1].durationMin,45);
+ assert.equal(result[2].time,"14:30");assert.equal(result[2].move.fromActivityId,origin.id);
+ for(const template of [{type:"drop"},{type:"shift",minutes:15},{type:"shorten",durationMin:20}]){
+   assert.equal(feasible(itinerary,[{...template,activityId:destination.id}],settings,scope),false);
+ }
+});
+test("a selected route cannot survive removal of its origin even in a forged selection with no conflict metadata",()=>{
+ const itinerary=plan(), proposals=[
+ {id:"1",title:"查过的路线",templates:[{type:"swap_move",activityId:"activity-booking",fromActivityId:"activity-wetland",mode:"taxi",basis:"amap",minutes:10,allowance:10}]},
+ {id:"2",title:"稍后再去",templates:[{type:"drop",activityId:"activity-wetland"}]}];
+ for (const ids of [["1","2"],["2","1"]])assert.throws(()=>resolveAccepted(proposals,ids,itinerary,trip,scope),/路线起点已变化/);
+});
+
+test("extra energy can extend an existing visit without moving the following appointment",()=>{
+ const itinerary=plan();
+ itinerary[1]={...itinerary[1],kind:"sight",durationMin:65};
+ const status=bodyStatus({checkIn:{fatigue:null,stress:null,tags:["energetic"]}});
+ const proposals=instantProposals({itinerary,scope,trip,stance:"save",status});
+ const extension=proposals.find(p=>p.id.startsWith("instant:explore"));
+ assert.ok(extension);
+ const after=reflow(itinerary,extension.templates,trip,scope).itinerary;
+ for(const original of itinerary)assert.equal(after.find(row=>row.id===original.id).time,original.time);
+ assert.equal(after.find(row=>row.name==="在这里随心看看").durationMin,20);
+ const tired=bodyStatus({checkIn:{fatigue:null,stress:null,tags:["still_tired"]}});
+ assert.equal(tired.energy,"low");assert.ok(tired.needs.includes("rest"));
+ assert.equal(instantProposals({itinerary,scope,trip,stance:"save",status:tired}).some(p=>p.id.startsWith("instant:explore")),false);
 });

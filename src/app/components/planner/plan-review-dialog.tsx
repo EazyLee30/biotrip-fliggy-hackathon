@@ -1,4 +1,5 @@
 "use client";
+import { StatusNotice } from "../ui/notices";
 import { useState } from "react";
 import type { Journey } from "@/lib/journey-types";
 import type { PlanningJob } from "@/lib/planning/jobs";
@@ -27,7 +28,7 @@ export function PlanReviewDialog({current,candidate,versions,busy,error,onDecisi
     <details><summary>查看移出的安排与内容变化</summary>{removed.map((item,i)=><p key={`r${i}`}>{item.date} {item.time} · {item.name} · 移出</p>)}{changed.map(({before:old,after:item},i)=><p key={item.id ?? `c${i}`}>{old.date} {old.time} · {old.name} → {item.date} {item.time} · {item.name}<br/>{item.detail}{old.fixed!==item.fixed ? ` · 改为${item.fixed?"固定":"灵活"}安排` : ""}</p>)}</details>
     <div className={styles.inset}><div><strong>候选方案中的固定安排 · {fixed.length} 项</strong>{fixed.map((item,i)=><p key={item.id ?? i}>{item.date} {item.time} · {item.name}</p>)}<small>恢复旧版本时，近期新增的预约可能不在旧安排中，请逐项核对。</small></div></div>
     <details open><summary>查看完整安排 · {after.length} 项</summary>{after.map((item,i)=><div key={item.id ?? i} className={styles.summaryRow}><span>{item.date}<br/>{item.time}</span><div><strong>{item.name}{item.fixed?' · 固定':''}</strong><p>{item.detail}</p></div></div>)}</details></>:null}
-   {error?<p role="alert" className={styles.error}>{error}</p>:null}
+   <StatusNotice text={error} kind="error"/>
   </div>
  </Modal>;
 }

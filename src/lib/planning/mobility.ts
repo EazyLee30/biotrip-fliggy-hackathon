@@ -20,7 +20,7 @@ export function mobilityLegs(ctx: StageContext): MobilityLeg[] {
   const legs: MobilityLeg[] = [];
   for (let i = 1; i < items.length && legs.length < 2; i++) {
     const from = items[i - 1], to = items[i];
-    if (from.date !== to.date || to.fixed) continue;
+    if (from.date !== to.date) continue;
     const fromName = pointName(from.name), toName = pointName(to.name);
     if (fromName && toName && fromName !== toName) legs.push({ fromActivityId: from.id, toActivityId: to.id, fromName, toName });
   }
@@ -61,6 +61,8 @@ export function createMobilityEvidence(city: string, legs: MobilityLeg[]) {
   const calls = new Map<string, { name: string; args: Record<string, unknown> }>();
   const outputs = new Map<string, Record<string, unknown>>();
   const allowed = new Set(["maps_text_search", "maps_search_detail", "maps_direction_walking", "maps_direction_driving", "maps_direction_transit_integrated"]);
+  const inCity=(poi:Record<string,unknown>)=>[poi.cityname,poi.city].every(value=>
+    value==null || value==="" || (typeof value==="string"&&value.trim().replace(/市$/, "")===city.trim().replace(/市$/, "")));
   const names = new Set(legs.flatMap(leg => [leg.fromName, leg.toName]));
   const accept = (event: EvidenceEvent): string | null => {
     if (["tool_call", "function_call", "tool_approval_request"].includes(event.type ?? "")) return "MOBILITY_TOOL_FORBIDDEN";
@@ -75,10 +77,11 @@ export function createMobilityEvidence(city: string, legs: MobilityLeg[]) {
       if (!record(args)) return "MOBILITY_ARGUMENTS_INVALID";
       if (data.name === "maps_text_search" && (args.city !== city || !names.has(String(args.keywords)))) return "MOBILITY_UNEXPECTED_QUERY";
       if (data.name === "maps_direction_transit_integrated" && (args.city !== city || args.cityd !== city)) return "MOBILITY_UNEXPECTED_QUERY";
+      if(data.name.startsWith("maps_direction_")&&!matchedLeg(knownLocations(),args))return "MOBILITY_UNEXPECTED_QUERY";
       if (data.name === "maps_search_detail" && ![...calls.entries()].some(([searchId, search]) => {
         const pois = outputs.get(searchId)?.pois;
         return search.name === "maps_text_search" && Array.isArray(pois) && pois.filter(poi => record(poi) && poi.name === search.args.keywords).length === 1
-          && pois.some(poi => record(poi) && poi.id === args.id && poi.name === search.args.keywords);
+          && pois.some(poi => record(poi) && inCity(poi) && typeof args.id==="string" && !!args.id && poi.id === args.id && poi.name === search.args.keywords);
       })) return "MOBILITY_UNEXPECTED_QUERY";
       if (calls.size >= 16) return "MOBILITY_CALL_LIMIT";
       calls.set(id, { name: data.name, args });
@@ -88,14 +91,17 @@ export function createMobilityEvidence(city: string, legs: MobilityLeg[]) {
     }
     return null;
   };
-  const result = (): RouteFact[] => {
+  function knownLocations(){
+    const ambiguous=new Set<string>();
     const locations = new Map<string, Set<string>>();
     for (const [id, call] of calls) {
       const output = outputs.get(id);
       if (call.name !== "maps_text_search" || !Array.isArray(output?.pois)) continue;
-      const matches = output.pois.filter(poi => record(poi) && poi.name === call.args.keywords && coordinate(poi.location));
+      const matches = output.pois.filter(poi => record(poi) && poi.name === call.args.keywords);
+      if(matches.length>1)ambiguous.add(String(call.args.keywords));
       if (matches.length !== 1) continue;
       const poi = matches[0] as Record<string, unknown>;
+      if (!coordinate(poi.location) || !inCity(poi)) continue;
       const name = String(call.args.keywords);
       const existing = locations.get(name) ?? new Set<string>();
       existing.add(coordinate(poi.location)!); locations.set(name, existing);
@@ -103,26 +109,37 @@ export function createMobilityEvidence(city: string, legs: MobilityLeg[]) {
     for (const [id, call] of calls) {
       const detail = outputs.get(id);
       if (call.name !== "maps_search_detail" || !detail || !coordinate(detail.location)) continue;
-      if (typeof detail.city === "string" && detail.city.replace(/市$/, "") !== city.replace(/市$/, "")) continue;
+      if (!inCity(detail) || (detail.id!==undefined && detail.id!==call.args.id)) continue;
       const search = [...calls.entries()].find(([searchId, search]) => {
         const pois = outputs.get(searchId)?.pois;
         return search.name === "maps_text_search" && Array.isArray(pois) && pois.filter(poi => record(poi) && poi.name === search.args.keywords).length === 1
-          && pois.some(poi => record(poi) && poi.id === call.args.id && poi.name === detail.name && detail.name === search.args.keywords);
+          && pois.some(poi => record(poi) && inCity(poi) && poi.id === call.args.id && poi.name === detail.name && detail.name === search.args.keywords);
       });
       if (!search) continue;
       const name = String(search[1].args.keywords), existing = locations.get(name) ?? new Set<string>();
       existing.add(coordinate(detail.location)!); locations.set(name, existing);
     }
+    for(const name of ambiguous)locations.delete(name);
+    return locations;
+  }
+  function matchedLeg(locations:ReturnType<typeof knownLocations>,args:Record<string,unknown>){
+    const origin=coordinate(args.origin),destination=coordinate(args.destination);
+    if(!origin||!destination||origin===destination)return;
+    const matches=legs.filter(leg=>{
+      const from=locations.get(leg.fromName),to=locations.get(leg.toName);
+      return from?.size===1 && to?.size===1 && from.has(origin)&&to.has(destination);
+    });
+    if(matches.length===1)return matches[0];
+  }
+  const result = (): RouteFact[] => {
+    const locations=knownLocations();
     const facts = new Map<string, RouteFact>();
     for (const [id, call] of calls) {
       const output = outputs.get(id);
       if (!output || !call.name.startsWith("maps_direction_")) continue;
       const origin = coordinate(call.args.origin), destination = coordinate(call.args.destination);
-      const matched = legs.filter(leg => {
-        const from = locations.get(leg.fromName), to = locations.get(leg.toName);
-        return from?.size === 1 && to?.size === 1 && from.has(origin ?? "") && to.has(destination ?? "");
-      });
-      if (matched.length !== 1) continue;
+      const leg=matchedLeg(locations,call.args);
+      if(!leg)continue;
       const route = record(output.route) ? output.route : output;
       if ((route.origin !== undefined && coordinate(route.origin) !== origin) || (route.destination !== undefined && coordinate(route.destination) !== destination)) continue;
       const paths = call.name === "maps_direction_transit_integrated" ? route.transits : route.paths;
@@ -132,13 +149,48 @@ export function createMobilityEvidence(city: string, legs: MobilityLeg[]) {
       const seconds = numeric(path.duration ?? cost.duration, 86400);
       if (seconds === undefined) continue;
       const minutes = Math.ceil(seconds / 60);
-      const leg = matched[0];
       const fact = facts.get(leg.toActivityId) ?? { toActivityId: leg.toActivityId, fromActivityId: leg.fromActivityId };
-      if (call.name === "maps_direction_walking") fact.walkMinutes = minutes;
-      if (call.name === "maps_direction_transit_integrated") fact.transitMinutes = minutes;
-      if (call.name === "maps_direction_driving") {
+      if (minutes > 600 || !origin || !destination || origin===destination) continue;
+      fact.origin=origin;
+      fact.destination=destination;
+      if (call.name === "maps_direction_walking" && fact.walkMinutes===undefined) {
+        fact.walkMinutes = minutes;
+        const distance=numeric(path.distance,500000);
+        if(distance!==undefined)fact.walkMeters=Math.ceil(distance);
+      }
+      if (call.name === "maps_direction_transit_integrated" && fact.transitMinutes===undefined) {
+        fact.transitMinutes = minutes;
+        const segments=Array.isArray(path.segments)&&path.segments.every(record)?path.segments:[];
+        const empty=(v:unknown):boolean=>v==null || v==="" || Array.isArray(v)&&v.every(empty) || record(v)&&Object.values(v).every(empty);
+        const walks=segments.map(s=>s.walking).filter(record);
+        const total=(key:string)=>{
+          if(!walks.length || segments.some(s=>!record(s.walking)))return undefined;
+          let sum=0,found=false;
+          for(const w of walks){
+            if(empty(w))continue;
+            const value=numeric(w[key],500000);
+            if(value===undefined)return undefined;
+            sum+=value;found=true;
+          }
+          return found?sum:undefined;
+        };
+        const distance=numeric(path.walking_distance,500000) ?? total("distance");
+        if(distance!==undefined)fact.transitWalkMeters=Math.ceil(distance);
+        const walkingTime=total("duration");
+        if(walkingTime!==undefined && walkingTime<=seconds)fact.transitWalkMinutes=Math.ceil(walkingTime/60);
+        const rides=segments.filter(s=>record(s.bus)&&Array.isArray(s.bus.buslines)&&s.bus.buslines.length);
+        const simple=segments.every(s=>{
+          const hasBus=record(s.bus)&&Array.isArray(s.bus.buslines)&&s.bus.buslines.length>0;
+          const walkOnly=record(s.walking)&&(empty(s.bus)||record(s.bus)&&Array.isArray(s.bus.buslines)&&!s.bus.buslines.length);
+          return (hasBus||walkOnly)&&empty(s.railway)&&empty(s.taxi)&&empty(s.ferry);
+        });
+        if(rides.length&&simple)fact.transfers=rides.length-1;
+        const fare=numeric(record(path.cost)?cost.transit_fee:path.cost,5000);
+        if(fare!==undefined)fact.transitCostCny=fare;
+      }
+      if (call.name === "maps_direction_driving" && fact.taxiMinutes===undefined) {
         fact.taxiMinutes = minutes;
-        const distance = numeric(path.distance, 500000), fare = numeric(route.taxi_cost ?? cost.taxi_fee, 10000);
+        const distance = numeric(path.distance, 500000), fare = numeric(route.taxi_cost ?? cost.taxi_fee, 5000);
         if (distance !== undefined) fact.km = Math.round(distance / 100) / 10;
         if (fare !== undefined) fact.taxiCostCny = fare;
       }

@@ -1,3 +1,5 @@
+import { previousStop, transferWindow, transferMinutes } from "../route-options";
+import { priorityOf } from "../companion";
 import { applyItineraryOperations, ItineraryEditError, type ItineraryItem, type ItineraryOperation } from "../itinerary-edit";
 import type { JourneyTripDraft } from "../journey-types";
 import { activityTags, clockOf, minutesOf } from "./tags";
@@ -66,10 +68,10 @@ function makeRoom(state: Working, date: string, start: number, length: number, t
   const prior = sameDay(state, date).find(item => item.id !== skipId && item.progress?.state !== "skipped" && minutesOf(item.time) < start && minutesOf(item.time) + activityTags(item).durationMin > start);
   if (prior) infeasible(`「${prior.name}」仍占用这段时间，请等这项安排结束后再插入。`);
   const later = sameDay(state, date).filter((item) => item.id !== skipId && minutesOf(item.time) >= start);
-  const barrier = later.find((item) => item.fixed);
+  const barrier = later.find((item) => item.fixed||priorityOf(item,trip.companion)==="must");
   let fits = length;
   if (barrier) {
-    const gap = minutesOf(barrier.time) - start;
+    const gap = minutesOf(barrier.time) - start - transferMinutes(barrier);
     if (gap < Math.min(MINIMUM_STOP, length)) infeasible("这段时间紧挨着固定预约，放不下这项调整。");
     fits = Math.min(length, gap);
   }
@@ -78,12 +80,13 @@ function makeRoom(state: Working, date: string, start: number, length: number, t
   for (let position = 0; position < later.length; position += 1) {
     const item = later[position];
     const begins = minutesOf(item.time);
-    if (item.fixed) {
-      if (begins < cursor) infeasible("调整后会与固定预约重叠。");
+    const arrival=cursor+transferMinutes(item);
+    if (item.fixed||priorityOf(item,trip.companion)==="must") {
+      if (begins < arrival) infeasible("调整后会与固定预约重叠。");
       break;
     }
-    if (begins >= cursor) break;
-    const target = roundUp(cursor);
+    if (begins >= arrival) break;
+    const target = roundUp(arrival);
     if (target > LAST_START) infeasible("调整后当天安排会排到太晚。");
     moves.push({ id: item.id!, time: clockOf(target) });
     cursor = target + occupied(item, later[position + 1]);
@@ -100,7 +103,13 @@ function applyTemplate(state: Working, template: AdjustTemplate, trip: JourneyTr
   if (template.type === "swap_move") {
     const { index, item } = locate(state, template.activityId);
     assertInScope(item, scope);
+    if (trip.companion?.avoid?.includes(template.mode))infeasible("这段交通与你的出行偏好冲突。");
     emit(state, { type: "edit", index, activityId: item.id, move: {
+      ...(template.fromActivityId?{fromActivityId:template.fromActivityId,fromActivityName:template.fromActivityName}:{}),
+      ...(template.allowance!==undefined?{allowance:template.allowance}:{}),
+      ...(template.checkedAt?{checkedAt:template.checkedAt}:{}),
+      ...(template.walking!==undefined?{walking:template.walking}:{}),
+      ...(template.transfers!==undefined?{transfers:template.transfers}:{}),
       mode: template.mode, basis: template.basis,
       ...(template.minutes !== undefined ? { minutes: template.minutes } : {}),
       ...(template.km !== undefined ? { km: template.km } : {}),
@@ -189,8 +198,14 @@ export function reflow(itinerary: readonly ItineraryItem[], templates: readonly 
   for (const template of templates) {
     if (template.type !== "swap_move" || template.basis !== "amap" || !template.fromActivityId) continue;
     const { item } = locate(state, template.activityId);
-    const day = sameDay(state, item.date ?? ""), previous = day[day.findIndex(row => row.id === item.id) - 1];
+    const previous=previousStop(state.items,item);
     if (!previous || previous.id !== template.fromActivityId || (template.fromActivityName && previous.name !== template.fromActivityName)) infeasible("路线起点已变化，请重新获取出行建议。");
+    if(item.move?.basis!=="amap"||item.move.mode!==template.mode||transferMinutes(item)>transferWindow(state.items,item,{date:scope.date,time:scope.fromTime},trip).available)infeasible("这段路的车程和预留时间已经放不下了，请重新核对。");
+  }
+  for(const original of itinerary) {
+    if(priorityOf(original,trip.companion)!=="must")continue;
+    const next=state.items.find(row=>row.id===original.id);
+    if(!next || original.date!==next.date || original.time!==next.time || original.durationMin!==next.durationMin || original.name!==next.name)infeasible("保留你标为必去的「"+original.name+"」，请换个调整方式。");
   }
   try { assertProtectedActivities(itinerary, state.items, {clock:{date:scope.date,time:scope.fromTime},fixed:true}); }
   catch (error) { infeasible(error instanceof Error ? error.message : "本次调整涉及受保护的活动。"); }

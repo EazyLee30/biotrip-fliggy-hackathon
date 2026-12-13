@@ -1,0 +1,18 @@
+.collection,.rows{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;flex:none}
+.rows{margin-top:10px;gap:7px}
+.head,.row,.choose,.pager{display:flex;align-items:center;gap:7px}
+.collection button{padding:0;min-height:42px;background:transparent;border:none;font:550 14px/1.4 var(--sans);color:#254c3e}
+.head button,.row>button:last-child,.pager button{display:flex;align-items:center;justify-content:center;gap:6px;min-width:42px;border-radius:13px;}
+.head button:first-child{flex:1;background:#20583f;color:white;min-height:44px}
+.head button:last-child{background:#e6eee4}
+.row{padding:5px 3px 5px 9px;background:#fff;border:1px solid #edf0eb;border-radius:15px}
+.row[data-current=true]{background:#edf5ea;border-color:#91b298}
+.row>.choose{flex:1;text-align:left;min-height:56px;min-width:0;gap:10px;overflow-wrap:anywhere}
+.row>button:last-child{color:#677b6e}
+.copy{flex:1;min-width:0}
+.copy strong{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:15px;font-weight:570}
+.copy small{display:block;font-size:12px;font-weight:400;color:#50685b;margin-top:4px}
+.badge{display:grid;place-items:center;width:40px;height:40px;flex:none;background:#f1f4ed;border-radius:12px;color:#477458}
+.row[data-current=true] .badge{background:#d9e9d7;color:#275740}
+.pager{justify-content:center;font-size:13px;color:#587064}
+.rows button:disabled{opacity:.45}

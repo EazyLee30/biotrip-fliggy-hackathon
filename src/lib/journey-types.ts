@@ -16,12 +16,13 @@ export type Guardrails = {
 export type JourneyTripDraft = {
   originCity?: string;
   destinationCity?: string;
-  /** First and last day, `YYYY-MM-DD`. Clock times are derived, never collected. */
+  /** Optional arrival is recorded separately in destination time. */
   departureDate?: string;
   departureTimezone?: string;
   destinationTimezone?: string;
   returnDate?: string;
-  planningStyle?: "flexible" | "structured";
+  planningStyle?: import("./companion").PlanningStyle;
+  companion?: import("./companion").Companion;
   paceLevel?: PaceLevel;
   guardrails?: Guardrails;
   itineraryText?: string;
@@ -72,7 +73,7 @@ export type ActivityKind = "sight" | "meal" | "rest" | "relax" | "stay" | "exper
 export type ActivityEffort = 1 | 2 | 3;
 export type MoveMode = "walk" | "transit" | "taxi" | "none";
 /** How the traveller reaches this activity from the previous one. Figures exist only when a map tool returned them. */
-export type ActivityMove = { mode: MoveMode; minutes?: number; km?: number; costCny?: number; basis?: "amap" | "unverified" };
+export type ActivityMove = { checkedAt?:string; fromActivityId?:string; fromActivityName?:string; toLandmark?:string; allowance?:number; walking?:number; transfers?:number; mode: MoveMode; minutes?: number; km?: number; costCny?: number; basis?: "amap" | "unverified" };
 export type ItineraryActivity = {
   id?: string; sourceUrl?: string; date?: string; time: string; name: string; detail: string; fixed: boolean;
   kind?: ActivityKind; effort?: ActivityEffort; durationMin?: number; move?: ActivityMove;

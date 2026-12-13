@@ -1,3 +1,4 @@
+import {STYLE_KEYS} from "./companion";
 import { getDatabase } from "@/lib/database";
 import { JourneyError } from "@/lib/journeys";
 import type { MemoryItem } from "./agent/memory-types";
@@ -7,8 +8,9 @@ export function parseOnboarding(raw:unknown): {skip:boolean;answers:OnboardingAn
  if(!raw || typeof raw!=="object" || Array.isArray(raw))return fail();
  const v=raw as Record<string,unknown>;
  if(v.skip===true)return {skip:true,answers:{pace:"",habits:[],homeCity:"",food:""}};
+ if(v.style!==undefined&&!STYLE_KEYS.some(k=>k===v.style))return fail();
  if(v.confirm!==true || typeof v.pace!=="string" || (v.pace!==""&&!PACES.some(p=>p.value===v.pace)) || !Array.isArray(v.habits) || v.habits.length>4 || v.habits.some(h=>!HABITS.some(p=>p.value===h)) || typeof v.homeCity!=="string" || v.homeCity.length>100 || typeof v.food!=="string" || v.food.length>500)return fail();
- return {skip:false,answers:{pace:v.pace,habits:[...new Set(v.habits as string[])],homeCity:v.homeCity.trim(),food:v.food.trim()}};
+ return {skip:false,answers:{...(v.style?{style:v.style as OnboardingAnswers["style"]}:{}),pace:v.pace,habits:[...new Set(v.habits as string[])],homeCity:v.homeCity.trim(),food:v.food.trim()}};
 }
 export async function onboardingStatus(accountId:string) {
  const db=getDatabase();
@@ -31,5 +33,8 @@ export function onboardingDefaults(memories:MemoryItem[]) {
  const items=memories.filter(m=>m.source==="onboarding"&&m.enabled&&m.version===1&&m.scope==="global"&&!m.expiresOn);
  const source=(category:string)=>items.find(m=>m.category===category)?.sourceId?.slice(category.length+1);
  const pace=source("pace");
- return { ...(PACES.some(p=>p.value===pace)?{paceLevel:pace as "gentle"|"balanced"|"active"}:{}),...(source("home")?{homeCities:[source("home")!]}:{}),...(source("food")?{foodPreferences:source("food")}:{}),established:items.length>0 };
+ const habits=items.filter(m=>m.category==="habit").map(m=>m.sourceId);
+ const ambientPreferences=[...habits.includes("habit:quiet")?["安静少噪","人少宽松"]:[],...habits.includes("habit:short_walk")?["少走路"]:[]];
+ const planningStyle=STYLE_KEYS.find(k=>habits.includes("habit:style_"+k));
+ return { ambientPreferences,planningStyle,...(PACES.some(p=>p.value===pace)?{paceLevel:pace as "gentle"|"balanced"|"active"}:{}),...(source("home")?{homeCities:[source("home")!]}:{}),...(source("food")?{foodPreferences:source("food")}:{}),established:items.length>0 };
 }

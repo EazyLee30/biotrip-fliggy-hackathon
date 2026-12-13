@@ -179,6 +179,31 @@
 .bio-settings-privacy { text-align:center; padding:12px; font-size:11px; color:var(--bio-muted); }
 .bio-settings .bio-editor { padding:0; }
 .bio-settings .bio-pace > button, .bio-settings .bio-preferences button { min-height:44px; font-size:12px; }
-.bio-settings .bio-save { position:sticky; bottom:calc(90px + env(safe-area-inset-bottom)); box-shadow:0 4px 20px #20362918; }
 .bio-settings button:focus-visible, .bio-settings a:focus-visible { outline:2px solid var(--bio-green); outline-offset:3px; }
 @media(max-width:600px) { .bio-settings .bio-profile-main { padding-left:16px; padding-right:16px; }.bio-settings-topbar { padding-left:16px; padding-right:16px; }.bio-settings .bio-card { padding:20px; }.bio-settings .bio-profile-form { gap:18px; } }
+
+.bio-settings .bio-commit { min-height:44px; padding:0 6px; background:none; color:var(--bio-green); border:0; font:600 15px var(--sans); cursor:pointer; }
+.bio-settings .bio-commit:disabled {opacity:1; color:var(--bio-muted); font-size:13px; font-weight:400}
+.bio-settings .bio-profile-form, .bio-settings .bio-preference {min-width:0}
+.bio-settings .bio-preference { padding:16px 3px 4px; }
+.bio-settings .bio-settings-description { text-align:center;font-size:12px; }
+.bio-settings .bio-settings-topbar .bio-back { display:grid;place-items:center; }
+@media(max-width:899px) {
+ .bio-profile.bio-settings {background:var(--bt-bg,#f6f7f2); padding-bottom:calc(63px + env(safe-area-inset-bottom))}
+ .bio-settings .bio-settings-topbar {padding:calc(5px + env(safe-area-inset-top)) 16px 5px; min-height:54px; gap:4px; background:#f6f7f2f5; backdrop-filter:blur(16px)}
+ .bio-settings .bio-back {margin-left:-12px;background:transparent;}
+ .bio-settings .bio-settings-topbar h1, .bio-settings .bio-identity-copy h2 { font:600 18px/1.35 var(--sans); color:#1a3e31 }
+ .bio-settings .bio-profile-main,.bio-settings .bio-profile-form {grid-template-columns:minmax(0,1fr);gap:10px; padding-top:4px;}
+ .bio-settings .bio-card, .bio-settings .bio-identity-button,.bio-settings .profile-password {padding:15px; gap:12px; border-radius:18px;}
+ .bio-settings .bio-identity-row {gap:12px}
+ .bio-settings .bio-identity-copy p {margin-top:3px}
+ .bio-settings .bio-avatar {width:48px;height:48px;font-size:20px;}
+ .bio-settings .bio-settings-caption {font-size:12px;margin:7px 4px -3px}
+ .bio-settings .bio-settings-list{border-radius:18px}
+ .bio-settings .bio-setting-row{min-height:64px;gap:12px;padding:9px 0}
+ .bio-settings .bio-setting-icon{width:34px;height:34px;border-radius:12px;}
+ .bio-settings .bio-setting-copy {gap:2px}
+ .bio-settings .bio-setting-copy small{font-size:12px}
+ .bio-settings .bio-setting-chevron {flex-shrink:0}
+ .bio-settings .bio-settings-privacy {font-size:12px}
+}

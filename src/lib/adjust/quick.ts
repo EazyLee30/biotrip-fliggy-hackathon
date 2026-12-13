@@ -1,3 +1,4 @@
+import { travelRules } from "../route-options";
 import { createHash, randomUUID } from "node:crypto";
 import { getDatabase } from "@/lib/database";
 import { getJourney, JourneyError } from "@/lib/journeys";
@@ -21,9 +22,12 @@ export async function createQuickAdjustment(accountId:string,journeyId:string,ra
   try { request=validateAdjustmentRequest(raw,journey,now); }
   catch(error) { if(error instanceof AdjustmentRequestError)throw new JourneyError(400,error.code,error.message);throw error; }
   if(request.includeWhoop)throw new JourneyError(400,"QUICK_SELF_REPORT_ONLY","快速调整依据你的自评；参考WHOOP或当地检索时请选择进一步建议。");
-  const status=bodyStatus({checkIn:request.checkIn,remaining:dayLoad(journey.plan!.plan.itinerary,request.scope.date)});
-  const records=await listAdjustmentRecords(accountId,journeyId);
-  const proposals=rankProposalsByOutcomes(markConflicts(instantProposals({itinerary:journey.plan!.plan.itinerary,trip:journey.draft.trip!,scope:request.scope,stance:request.stance,status}),journey.plan!.plan.itinerary,journey.draft.trip!,request.scope),records,request.scope.date);
+  const dates=[...new Set(journey.plan!.plan.itinerary.map(item=>item.date))].sort();
+  const status=bodyStatus({checkIn:request.checkIn,remaining:dayLoad(journey.plan!.plan.itinerary,request.scope.date).filter(item=>item.time>=request.scope.fromTime),
+    timezoneShiftHours:(journey.plan?.timezone?.shiftMinutes??0)/60,tripDayIndex:dates.indexOf(request.scope.date)});
+  const trip={...journey.draft.trip,companion:{...journey.draft.trip?.companion,...travelRules(journey.draft.trip?.companion,journey.draft.ambientPreferences,request.mobility,request.instruction,request.checkIn)}};
+  const records=request.includeBody===false ? [] : await listAdjustmentRecords(accountId,journeyId);
+  const proposals=rankProposalsByOutcomes(markConflicts(instantProposals({itinerary:journey.plan!.plan.itinerary,trip,scope:request.scope,stance:request.stance,status}),journey.plan!.plan.itinerary,journey.draft.trip!,request.scope),records,request.scope.date);
   const candidate:AdjustmentCandidate={kind:"adjustment",fatigueBefore:request.checkIn.fatigue,checkIn:request.checkIn,scope:request.scope,stance:request.stance,proposals,stages:[],requestedAt:now.toISOString(),strategy:"quick"};
   // A breathing exercise or empty result has no itinerary mutation to approve.
   // Persist the result for retries without occupying the account's planning slot.

@@ -532,6 +532,11 @@ export async function getRecentWhoopSummary(accountId: string, options: { signal
     cycleStrain: asNumber(latestCycleScore?.strain),
     cycleSteps: asNumber(latestCycle?.step_count),
     cycleScoreState: typeof latestCycle?.score_state === "string" ? latestCycle.score_state : "MISSING",
+    observedAt:{
+      recovery:typeof latestRecovery?.created_at==="string"?latestRecovery.created_at:null,
+      sleep:typeof latestSleep?.end==="string"?latestSleep.end:null,
+      cycle:typeof latestCycle?.end==="string"?latestCycle.end:typeof latestCycle?.start==="string"?latestCycle.start:null,
+    },
     measuredAt:
       (typeof latestRecovery?.created_at === "string" && latestRecovery.created_at) ||
       (typeof latestSleep?.end === "string" && latestSleep.end) ||

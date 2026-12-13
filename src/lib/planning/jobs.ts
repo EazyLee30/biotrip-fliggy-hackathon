@@ -130,7 +130,7 @@ export async function decidePlanningJob(accountId:string,id:string,action:unknow
   if(submittedDay!==destinationClock(timezone,now).date) throw new JourneyError(409,"ADJUSTMENT_EXPIRED","这份建议使用了之前一天的感受，请按今天的状态重新获取。");
   if(scope.date !== candidate.scope.date || scope.date > candidate.scope.throughDate) throw new JourneyError(409,"ADJUSTMENT_EXPIRED","这份建议的日期已过去，请重新获取。");
   try {
-   const next=applyAdjustments(current.plan!, candidate, accept, current.draft.trip!, scope.fromTime);
+   const next=applyAdjustments(current.plan!, candidate, accept, current.draft.trip!, scope.fromTime, now.getTime());
    const accepted=candidate.proposals.filter(proposal=>(accept as string[]).includes(proposal.id));
    adjustmentRecord={id:row.id,jobId:row.id,journeyId:current.id,appliedAt:next.bodyAdjustment!.updatedAt,localDate:candidate.scope.date,beforeVersion:version,afterVersion:version+1,fatigueBefore:candidate.fatigueBefore ?? null,changes:accepted.map(({id,title,angle,templates})=>({id,title,angle,templates})),outcome:null};
    next.bodyAdjustment={...next.bodyAdjustment!,id:row.id};

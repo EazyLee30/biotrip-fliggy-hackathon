@@ -6,3 +6,15 @@
 .dock button:focus-visible { outline:2px solid #2f6654; outline-offset:2px; }
 @media(min-width:1200px) { .dock { top:116px; bottom:auto; left:24px; width:150px; transform:none; grid-template-columns:1fr; border-radius:20px; } .dock button { flex-direction:row; justify-content:flex-start; padding:0 18px; gap:12px; font-size:14px; } }
 @media(prefers-reduced-motion:reduce) { .dock button { transition:none; } .dock button:active:not(:disabled) { transform:none; } }
+
+@media(max-width:899px){
+ .dock{left:0;right:0;bottom:0;width:100%;max-width:none;box-sizing:border-box;transform:none;
+ border:0;border-top:1px solid #193f2c12;box-shadow:none;border-radius:0;background:#fffffff2;
+ padding:4px max(10px,env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));
+ -webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);z-index:42;}
+ .dock button,.dock button[aria-current=page]{position:relative;min-height:50px;gap:2px;font-family:var(--sans);font-size:11px;line-height:1.4;background:none;border-radius:15px;color:#6e7972;isolation:isolate;padding:2px;}
+ .dock button[aria-current=page] {color:#17543e;font-weight:650}
+ .dock button[aria-current=page]::before{content:"";position:absolute;top:1px;left:50%;transform:translateX(-50%);height:27px;width:48px;border-radius:24px;background:#e3f0e5;z-index:-1}
+ .dock button svg {width:20px;height:20px;margin:2px auto}
+ .dock button[aria-current=page] svg{stroke-width:2}
+}

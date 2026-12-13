@@ -86,6 +86,7 @@ export function bodyStatus(signals: BodySignals): BodyStatus {
       for (const need of added) needs.add(need);
       reasons.push({ signal: "self_tag", text });
     };
+    if (checkIn.tags.includes("still_tired")) tagged("你说调整后还是很累", "low", "rest", "less_walking", "early_night");
     if (checkIn.tags.includes("legs_tired")) tagged("你说腿脚累了", "watch", "less_walking", "rest");
     if (checkIn.tags.includes("poor_sleep")) tagged("你说没睡好", "watch", "early_night", "late_start");
     if (checkIn.tags.includes("irritable")) tagged("你说有点烦躁", "watch", "quiet", "relaxation");

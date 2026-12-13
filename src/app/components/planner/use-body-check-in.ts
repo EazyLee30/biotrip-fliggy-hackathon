@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { recentCheckIn } from "@/lib/day-guide";
 import type { BodyCheckIn, Journey } from "@/lib/journey-types";
 
 type Snapshot = { checkIns: BodyCheckIn[]; current: BodyCheckIn | null; localDate: string; timezone: string; asOf: string };
@@ -49,5 +50,6 @@ export function useBodyCheckIn(journey: Journey | null, request: Request) {
     finally { lock.current = false; setSaving(false); }
   }, [journeyId, request]);
   const data = snapshot?.key === key ? snapshot.data : null;
-  return { current: data?.current ?? null, history: data?.checkIns ?? [], fatigue: data?.current?.fatigue ? String(data.current.fatigue) : "", localDate, timezone, saving, error, save, reload };
+  const latest = recentCheckIn(data?.current, Math.max(clock, Date.parse(data?.asOf ?? "") || 0));
+  return { asOf: data?.asOf, current: data?.current ?? null, history: data?.checkIns ?? [], fatigue: latest?.fatigue ? String(latest.fatigue) : "", localDate, timezone, saving, error, save, reload };
 }

@@ -17,10 +17,10 @@ export const AMBIENCE_ASSETS = [COURTYARD_ASSET, ...([
 
 /** Match an illustrative theme, never claim it depicts the named venue. */
 export function ambienceForContent(text: string) {
-  const id = /交通|航班|车站|列车|地铁|接送/.test(text) ? "train"
+  const id = /交通|航班|车站|列车|地铁|接送|高铁站|东站|西站|北站|南站/.test(text) ? "train"
     : /住宿|酒店|睡眠|午休|温泉|按摩/.test(text) ? "rest"
     : /海岸|海边|沙滩|海岛/.test(text) ? "coast"
-    : /森林|公园|湿地|步道|自然|山/.test(text) ? "forest"
+    : /森林|公园|植物园|湿地|步道|自然|山/.test(text) ? "forest"
     : /餐|美食|茶|咖啡|品茗/.test(text) ? "tea"
     : "morning-courtyard";
   return AMBIENCE_ASSETS.find((asset) => asset.id === id) ?? COURTYARD_ASSET;

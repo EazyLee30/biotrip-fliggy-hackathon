@@ -52,3 +52,26 @@
 .keep:active,.edit:active,.add:active,.save:active { transform:scale(.98); transition:transform .12s; }
 @media(max-width:360px) { .cardMain { padding:15px 12px 12px; gap:12px; }.details { padding-left:12px; }.summary { gap:10px; }.summary strong { font-size:16px; }.time { padding-inline:0; gap:12px; } }
 @media(prefers-reduced-motion:reduce) { .root * { transition:none!important; scroll-behavior:auto!important; }.root button:active { transform:none; } }
+
+.root .summary{min-height:37px;display:flex;align-items:center;gap:7px;margin:0 0 8px;padding:0;background:none;font-size:13px;color:#365a44}
+.root .cards{gap:8px;margin:0 0 10px}
+.root .card{padding:12px;border-radius:16px}
+.root .cardMain{gap:10px}
+.root .day{padding:0;flex:none}
+.root .day strong{font-size:19px}
+.root .details{gap:3px;padding-left:12px}
+.root .details>strong{font-size:15px}
+.root .details>span{color:#4e6655}
+.root .cardActions{margin-top:8px;padding-top:7px;min-height:40px;gap:9px}
+.root .cardActions button{font-size:13px;min-height:40px;padding:5px 9px}
+.root .add{min-height:46px;font-size:14px;margin:0}
+.filters {display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;min-width:0;margin-bottom:12px}
+.filters button{flex:none;padding:7px 13px;min-height:41px;font-size:13px;color:#41644a;cursor:pointer;background:white;border:0;border-radius:13px}
+.filters button[aria-pressed=true]{background:#225942;color:white}
+.fold summary{min-height:46px;cursor:pointer;color:#365842;font-size:13px;padding:10px 0}
+.editor{padding:0 2px;margin:0;background:none;border:0;box-shadow:none}
+.editor .dateStrip{scrollbar-width:none}
+.dateStrip::-webkit-scrollbar,.filters::-webkit-scrollbar{display:none}
+.editorActions{margin:0;width:100%}
+.editorActions button{min-height:45px;font-size:14px}
+@media(min-width:700px){.root .cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.root .card{display:flex;flex-direction:column;justify-content:space-between}}

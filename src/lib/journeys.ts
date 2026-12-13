@@ -4,15 +4,16 @@ import { createHash, randomUUID } from "node:crypto";
 import { getDatabase } from "@/lib/database";
 import { learnFromDraft, learnFromFeedback } from "@/lib/preferences";
 import type { Journey, JourneyDraft, JourneyFeedback, JourneyFeedbackInput, JourneyGeneratedPlan, JourneyMemory, JourneyStatus, JourneyTripDraft } from "@/lib/journey-types";
-import { applyItineraryOperations, assertProtectedActivities, ActivityProtectionError, ItineraryEditError, itineraryDates, syncItineraryReservations, type ItineraryOperation } from "@/lib/itinerary-edit";
+import { invalidateChangedTransfers, applyItineraryOperations, assertProtectedActivities, ActivityProtectionError, ItineraryEditError, itineraryDates, syncItineraryReservations, type ItineraryOperation } from "@/lib/itinerary-edit";
 
 export type { Journey, JourneyDraft, JourneyFeedback, JourneyFeedbackInput, JourneyGeneratedPlan, JourneyMemory, JourneyStatus } from "@/lib/journey-types";
 
 const DRAFT_LIMIT = 20_000;
 const PLAN_LIMIT = 64_000;
 const SERVICE_TYPES = new Set(["flights", "hotels", "attractions", "transport", "travel_insurance", "local_food", "relaxation", "onsen", "massage", "medical_info"]);
-const AMBIENCE = new Set(["安静少噪", "自然气息", "柔和光线", "人少宽松"]);
-const INTENTIONS = new Set(["安静恢复", "慢慢探索", "补充活力", "未指定"]);
+import { TRIP_INTENTS, SENSES, STYLE_KEYS, validCompanion } from "./companion";
+const AMBIENCE = new Set(SENSES);
+const INTENTIONS = new Set<string>(TRIP_INTENTS);
 const COLORS = new Set(["松林绿", "湖水蓝", "暖光橙", "不限色调", "未指定"]);
 
 type JourneyRow = {
@@ -86,7 +87,7 @@ export function parseJourneyDraft(value: unknown): JourneyDraft {
   if (value.colorTone !== undefined) result.colorTone = choice(value.colorTone, COLORS);
   if (value.fatigue !== undefined) result.fatigue = scale(value.fatigue);
   if (value.subjectiveStress !== undefined) result.subjectiveStress = scale(value.subjectiveStress);
-  if (value.ambientPreferences !== undefined) result.ambientPreferences = stringArray(value.ambientPreferences, AMBIENCE, 4);
+  if (value.ambientPreferences !== undefined) result.ambientPreferences = stringArray(value.ambientPreferences, AMBIENCE, SENSES.length);
   if (value.bodyFeedback !== undefined) result.bodyFeedback = text(value.bodyFeedback, 80);
   if (value.moodFeedback !== undefined) result.moodFeedback = text(value.moodFeedback, 80);
   if (value.profileMemoryNotes !== undefined) result.profileMemoryNotes = text(value.profileMemoryNotes, 5000);
@@ -94,7 +95,7 @@ export function parseJourneyDraft(value: unknown): JourneyDraft {
   if (value.trip !== undefined) {
     if (!isRecord(value.trip)) invalid();
     const input = value.trip;
-    onlyKeys(input, ["originCity", "destinationCity", "departureDate", "departureTimezone", "destinationTimezone", "returnDate", "planningStyle", "paceLevel", "guardrails", "itineraryText", "requestedServices", "foodPreferences"]);
+    onlyKeys(input, ["originCity", "destinationCity", "departureDate", "departureTimezone", "destinationTimezone", "returnDate", "planningStyle", "companion", "paceLevel", "guardrails", "itineraryText", "requestedServices", "foodPreferences"]);
     const trip: JourneyTripDraft = {};
     if (input.originCity !== undefined) trip.originCity = text(input.originCity, 100);
     if (input.destinationCity !== undefined) trip.destinationCity = text(input.destinationCity, 100);
@@ -102,7 +103,11 @@ export function parseJourneyDraft(value: unknown): JourneyDraft {
     if (input.departureTimezone !== undefined) trip.departureTimezone = timezone(input.departureTimezone);
     if (input.destinationTimezone !== undefined) trip.destinationTimezone = timezone(input.destinationTimezone);
     if (input.returnDate !== undefined) trip.returnDate = date(input.returnDate, false);
-    if (input.planningStyle !== undefined) trip.planningStyle = choice(input.planningStyle, new Set(["flexible", "structured"])) as "flexible" | "structured";
+    if (input.planningStyle !== undefined) trip.planningStyle = choice(input.planningStyle, new Set(STYLE_KEYS)) as JourneyTripDraft["planningStyle"];
+    if (input.companion !== undefined) {
+      if (!validCompanion(input.companion)) invalid();
+      trip.companion = input.companion;
+    }
     if (input.paceLevel !== undefined) trip.paceLevel = choice(input.paceLevel, new Set(["gentle", "balanced", "active"])) as JourneyTripDraft["paceLevel"];
     if (input.guardrails !== undefined) {
       if (!isRecord(input.guardrails)) invalid();
@@ -252,7 +257,7 @@ export async function saveGeneratedJourney(accountId: string, value: {
 }
 
 /** Persist only explicit edits; product URLs, health context and provenance cannot be submitted by the client. */
-export async function updateJourneyItinerary(accountId: string, id: string, value: unknown, trustedSources:readonly {name:string;url:string;category?:string;imageUrl?:string;retrievedAt?:string}[] = []) {
+export async function updateJourneyItinerary(accountId: string, id: string, value: unknown, trustedSources:readonly {name:string;url:string;category?:string;imageUrl?:string;retrievedAt?:string}[] = [], trustedRoute = false) {
   if (!isRecord(value)) invalid();
   onlyKeys(value, ["version", "operations"]);
   const version = requireVersion(value.version);
@@ -271,6 +276,10 @@ export async function updateJourneyItinerary(accountId: string, id: string, valu
   try {
     const original = current.plan.plan.itinerary;
     if (Array.isArray(value.operations)) {
+      for(const op of value.operations) if(isRecord(op)&&isRecord(op.move)) {
+        if(!trustedRoute && (op.move.basis==="amap"||Object.keys(op.move).some(k=>k!=="mode"&&k!=="basis")))throw new ItineraryEditError("请通过路线比较保存核实过的交通信息。");
+        if(current.draft.trip?.companion?.avoid?.includes(op.move.mode as never))throw new ItineraryEditError("这种出行方式已经被排除。");
+      }
       const known = new Set([...trustedSources.map(source=>source.url), ...current.plan.plan.places.map(place => place.url), ...current.plan.localServices.map(place => place.sourceUrl), ...(current.plan.visuals?.cover ?? []).map(image => image.url), ...Object.keys(current.plan.visuals?.images ?? {})]);
       for (const operation of value.operations) if (isRecord(operation) && operation.sourceUrl !== undefined && !known.has(operation.sourceUrl as string)) throw new ItineraryEditError("请选择这份行程中已检索的来源，不能关联其他链接。");
     }
@@ -337,6 +346,7 @@ export async function updateActivityState(accountId:string,id:string,activityId:
   if(value.state==="in_progress" && current.plan.plan.itinerary.some(row=>row.id!==activityId&&row.progress?.state==="in_progress"))throw new JourneyError(409,"ACTIVITY_IN_PROGRESS","请先结束当前正在进行的活动。");
   const state=value.state as typeof states[number];
   const plan={...current.plan,plan:{...current.plan.plan,itinerary:current.plan.plan.itinerary.map(row=>row.id===activityId?{...row,progress:{state,updatedAt:now.toISOString()}}:row)}};
+  invalidateChangedTransfers(current.plan.plan.itinerary,plan.plan.itinerary);
   const changed=await getDatabase().prepare("UPDATE journeys SET plan_json=?,version=version+1,updated_at=unixepoch() WHERE id=? AND account_id=? AND version=? AND status='active' RETURNING version").bind(JSON.stringify(plan),id,accountId,version).first();
   if(!changed)conflict();
   return getJourney(accountId,id);
@@ -421,4 +431,31 @@ export async function forgetJourneyMemory(accountId: string, id: string) {
   requireJourneyId(id);
   const result = await getDatabase().prepare("DELETE FROM journey_memories WHERE id = ? AND account_id = ?").bind(id, accountId).run();
   if (result.meta.changes !== 1) throw new JourneyError(404, "MEMORY_NOT_FOUND", "这条偏好不存在。");
+}
+
+/** These are presentation and decision preferences. Saving them does not regenerate the plan. */
+export async function updateJourneyCompanion(accountId:string,id:string,value:unknown) {
+  if(!isRecord(value))invalid();
+  onlyKeys(value,["version","companion","ambientPreferences","planningStyle"]);
+  const version=requireVersion(value.version);
+  const current=await getJourney(accountId,id);
+  if(current.version!==version)conflict();
+  if(current.status==="completed"||!current.planCurrent||!current.plan)throw new JourneyError(409,"PLAN_NOT_CURRENT","请选择当前正在使用的行程。");
+  const currentTrip=current.draft.trip;
+  if(!validCompanion(value.companion))invalid("请重新检查旅行偏好。");
+  const settings=value.companion;
+  const items=current.plan.plan.itinerary;
+  const previous=currentTrip?.companion;
+  if(JSON.stringify(settings.arrival)!==JSON.stringify(previous?.arrival)||JSON.stringify(settings.wishes)!==JSON.stringify(previous?.wishes))invalid("请在重新规划时修改抵达时间和最初心愿。");
+  if(Object.keys(settings.days??{}).some(date=>!items.some(i=>i.date===date)&&previous?.days?.[date]===undefined)||
+     Object.keys(settings.priorities??{}).some(id=>!items.some(i=>i.id===id)&&previous?.priorities?.[id]===undefined))invalid("行程已经变化，请重新选择。");
+  const draft=parseJourneyDraft({...current.draft,
+    ...(value.ambientPreferences!==undefined?{ambientPreferences:value.ambientPreferences}:{}),
+    trip:{...currentTrip,companion:settings,planningStyle:value.planningStyle??currentTrip?.planningStyle}});
+  const json=JSON.stringify(draft);
+  const changed=await getDatabase().prepare(`UPDATE journeys SET draft_json=?,plan_draft_json=?,version=version+1,updated_at=unixepoch()
+    WHERE account_id=? AND id=? AND version=? AND status<>'completed' AND plan_draft_json=draft_json RETURNING version`)
+    .bind(json,json,accountId,id,version).first();
+  if(!changed)conflict();
+  return getJourney(accountId,id);
 }

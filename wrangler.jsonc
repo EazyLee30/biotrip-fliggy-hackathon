@@ -20,7 +20,7 @@
     // chooses the model API only when agent configuration is incomplete. Runtime
     // errors do not switch the whole provider. Pin to "managed" or "model" when needed.
     "BAILIAN_PLANNING_MODE": "auto",
-    "BAILIAN_PLAN_MODEL": "qwen3.7-flash",
+    "BAILIAN_PLAN_MODEL": "qwen3.8-flash",
     "BAILIAN_WORKSPACE_ID": "llm-sdk0kiuxwrmb86l8",
     "BAILIAN_AGENT_ID": "agent_01M3F56Y16F23ER53G0ADNGHQR",
     "BAILIAN_ENVIRONMENT_ID": "env_NGU1Nzc1NjVmN2U4NDMyZm",

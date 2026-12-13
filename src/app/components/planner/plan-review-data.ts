@@ -9,7 +9,7 @@ export function reviewBaselineItinerary(current: Journey) {
   const trip = current.draft.trip;
   if (current.planCurrent === false || !isCalendarDate(trip?.departureDate) || !trip.departureTimezone || !trip.destinationTimezone) return before;
   try {
-    const { arrivalDate } = resolveTripTiming({ trip: { departureDate: trip.departureDate, departureTimezone: trip.departureTimezone, destinationTimezone: trip.destinationTimezone, returnDate: trip.returnDate ?? "" } });
+    const { arrivalDate } = resolveTripTiming({ trip: { departureDate: trip.departureDate, departureTimezone: trip.departureTimezone, destinationTimezone: trip.destinationTimezone, returnDate: trip.returnDate ?? "", companion: trip.companion } });
     return before.map(item => item.date ? item : { ...item, date: arrivalDate });
   } catch { return before; }
 }

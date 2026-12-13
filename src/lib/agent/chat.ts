@@ -1,3 +1,5 @@
+import {dayStyleCommand,styleInMessage} from "./day-style";
+import { mobilityRules } from "../companion";
 import { createHash } from "node:crypto";
 import { getDatabase } from "@/lib/database";
 import { getJourney, JourneyError } from "@/lib/journeys";
@@ -26,13 +28,16 @@ import type { ActionCard, AgentAnswer, AgentMessage, AssistantBlock } from "./ty
 /** Finalization failures retain only server-owned evidence, never model claims or writes. */
 function readOnlyToolAnswer(blocks: AssistantBlock[]): AgentAnswer {
   const offerCount = blocks.reduce((total, block) => total + (block.type === "offers" ? block.offers.length : 0), 0);
+  const hasRoute = blocks.some(block => block.type === "status" && block.title.includes("高德估算"));
   const empty = blocks.some(block => block.type === "status" && block.title === "这次没有匹配结果");
   const incomplete = blocks.some(block => block.type === "status" && block.title === "部分检索暂未完成");
   const reply = offerCount
     ? `本轮检索返回了 ${offerCount} 个有来源的选择，见下方卡片。${incomplete ? "部分查询未完成。" : ""}未执行额外操作。`
-    : incomplete ? "这次检索未完成，暂时没有可核验的匹配结果。未执行额外操作。"
-      : empty ? "这次检索没有找到匹配结果。未执行额外操作。"
-        : "本轮未完成检索，也未执行额外操作。请重新发送具体需求后再试。";
+    : hasRoute
+      ? "已核对这一段的高德路线估算，见下方卡片。未执行额外操作。"
+      : incomplete ? "这次检索未完成，暂时没有可核验的匹配结果。未执行额外操作。"
+        : empty ? "这次检索没有找到匹配结果。未执行额外操作。"
+          : "本轮未完成检索，也未执行额外操作。请重新发送具体需求后再试。";
   return { reply, action: null, memories: [] };
 }
 export async function chat(
@@ -47,6 +52,7 @@ export async function chat(
     messageId?: unknown;
     text?: unknown;
     includeMemory?: unknown;
+    privateTurn?:unknown;
   };
   if (
     !v ||
@@ -56,6 +62,7 @@ export async function chat(
     typeof v.text !== "string" ||
     !v.text.trim() ||
     v.text.length > 4000 ||
+    (v.privateTurn!==undefined && typeof v.privateTurn!=="boolean") ||
     (v.includeMemory !== undefined && typeof v.includeMemory !== "boolean")
   )
     throw new JourneyError(400, "INVALID_CHAT", "请填写 1–4000 字的对话。");
@@ -139,16 +146,23 @@ export async function chat(
     let journey = conversation.journey_id
       ? await getJourney(accountId, conversation.journey_id)
       : null;
-    const contextAccess = contextAccessFromText(v.text);
+    const localStyle=dayStyleCommand(journey,v.text);
+    const contextAccess = localStyle||v.privateTurn===true?{memory:false,body:false}:contextAccessFromText(v.text);
     const settings = await memorySettings(accountId);
-    const allowMemory = contextAccess.memory && memoryAllowed(settings.useMemory, v.includeMemory);
-    const allowAutoMemory = contextAccess.memory && settings.useMemory && settings.autoMemory;
+    // A saved free-text memory may itself contain a past check-in.
+    const allowMemory = contextAccess.memory && contextAccess.body && memoryAllowed(settings.useMemory, v.includeMemory);
+    const allowAutoMemory = contextAccess.memory && settings.autoMemory && contextAccess.body;
+    const parsedRules = mobilityRules({}, [], v.text);
+    const turnRules = parsedRules.avoid?.length || parsedRules.traits?.length || parsedRules.maxWalk || parsedRules.budget === "save" ? parsedRules : undefined;
+    const privateTurn = !contextAccess.memory || v.includeMemory === false || !contextAccess.body;
+    const access = { memory:allowMemory, body:contextAccess.body, whoop:contextAccess.body && settings.useWhoop };
     const allMemories = allowMemory ? await listMemoryItems(accountId) : [];
     const date = new Intl.DateTimeFormat("en-CA", {
       timeZone: journey?.draft.trip?.destinationTimezone || "Asia/Shanghai",
     }).format(new Date());
     const memories = applicableMemories(allMemories, journey?.id ?? null, date);
-    const messages = await listMessages(accountId, conversation.id);
+    const history = await listMessages(accountId, conversation.id);
+    const messages = privateTurn ? history.filter(m=>m.id===v.messageId) : history;
     const snapshots = journey?.plan
       ? await listJourneyVersions(accountId, journey.id)
       : [];
@@ -159,10 +173,10 @@ export async function chat(
     const budget = AbortSignal.any([signal, AbortSignal.timeout(240_000)]);
     const searchPolicy = searchPolicyFromText(v.text);
     const needsSearchReceipt = expectsCurrentSearch(v.text, searchPolicy);
-    const tools = createAgentTools({ accountId, journeyId: journey?.id ?? null, memories: boundedMemoryContext(memories), signal: budget, requestId: v.messageId, searchPolicy, allowMemory, allowBody: contextAccess.body });
+    const tools = createAgentTools({ accountId, journeyId: journey?.id ?? null, memories: boundedMemoryContext(memories), signal: budget, requestId: v.messageId, searchPolicy, allowMemory, allowBody: contextAccess.body, mobility:turnRules, allowRouteLookup: searchPolicy.maxQueries>0 && !searchPolicy.allowedKinds && /查.{0,10}(路|交通|步行|公交|打车|地铁|高德)|怎么去|怎么走|怎么坐|怎么到|算.{0,4}路|赶得上|路线比较|比较.{0,6}出行/.test(v.text) });
     let finalizationRejected = false;
     recoveredBlocks = tools.blocks;
-    const output = await runAgentToolLoop({ signal: budget, execute: tools.execute, progress: onProgress,
+    const output = localStyle??await runAgentToolLoop({ signal: budget, execute: tools.execute, progress: onProgress,
       canSearchDuringCorrection: () => !tools.hasSearched,
       recoverFinal: () => { finalizationRejected = true; return readOnlyToolAnswer(tools.blocks); },
       validateFinal: (raw, correcting) => {
@@ -193,10 +207,25 @@ export async function chat(
       answer.action = null;
       answer.reply = "这一轮已按你的搜索范围处理；没有额外启动规划或其他检索。若要继续生成行程，请再告诉我。";
     }
+    if (tools.hasCheckedRoute && answer.action?.type==="consult") {
+      answer.action=null;
+      answer.reply="这段路的核对结果在下面。改行程前，我会先和你确认。";
+    }
     const noOffers = !tools.blocks.some(block => block.type === "offers" && block.offers.length);
-    if (!answer.action && tools.hasSearched && noOffers) answer.reply = readOnlyToolAnswer(tools.blocks).reply;
+    if (!answer.action && tools.hasSearched && !tools.hasCheckedRoute && noOffers) answer.reply = readOnlyToolAnswer(tools.blocks).reply;
     answer.blocks = [...tools.blocks, ...(answer.blocks ?? [])].slice(0, 8);
     if (finalizationRejected) answer.blocks = [...tools.blocks.slice(0, 7), { type: "status", title: "额外操作未执行", detail: "助手返回的操作未通过核验；这里只保留本轮已核验的信息。" }];
+    if (!contextAccess.body && (answer.action?.type==="checkin"||answer.action?.type==="feedback")) {
+      answer.action=null;answer.reply="这次不读取或更新身体记录。我们可以直接看行程。";
+    }
+    if(answer.action?.type==="create" && answer.action.draft.trip){
+      const style=styleInMessage(v.text);
+      if(style)answer.action.draft.trip.planningStyle=style;
+    }
+    if (answer.action?.type==="plan"||answer.action?.type==="create"){
+      if(!contextAccess.body)Object.assign(answer.action.draft,{fatigue:null,subjectiveStress:null,bodyFeedback:"",moodFeedback:""});
+      if(!allowMemory)answer.action.draft.profileMemoryNotes="";
+    }
     if (answer.action && answer.summary)
       answer.summary = answer.summary
         .replace(/已将/g, "拟将")
@@ -219,7 +248,7 @@ export async function chat(
       )
         throw new JourneyError(400, "INVALID_VERSION", "历史版本不存在。");
       card = {
-        id: crypto.randomUUID(),
+        id: crypto.randomUUID(), access, mobility:turnRules,
         title: answer.title || "建议方案",
         summary: answer.summary || "",
         action: answer.action,
@@ -272,10 +301,15 @@ export async function chat(
         restore: "已找到对应历史版本，请预览后确认恢复。",
         forget: "正在处理这条记忆。",
         collection: "我整理好了，确认后保存到这段旅程。",
+        day_style: "确认后只切换这一天的显示方式，活动和预约都保留。",
         checkin: "确认这个分数后，今天的安排会参考你的最新感受。",
         feedback: "确认后记录这次调整的体验，下次建议会参考它。",
       };
-      answer.reply = introductions[answer.action.type];
+      const contextual = answer.reply.trim();
+      const safeCopy = contextual.length <= 200 && !/(?:已经|已为|我已|已将|已帮|已(?:调整|修改|完成|删除|记|保存|创建|预订|订|取消|恢复|安排|确认|付款|叫车))|https?:|\b(?:booked|saved|applied)\b/i.test(contextual);
+      answer.reply = localStyle && answer.action.type === "day_style" ? localStyle.reply
+        : safeCopy && contextual !== introductions[answer.action.type] && answer.action.type!=="forget"
+        ? contextual+"\n\n"+introductions[answer.action.type] : introductions[answer.action.type];
     }
     const saved = (remembered.length ? await listMemoryItems(accountId) : [])
       .filter((m) => remembered.some((r) => r.id === m.id))
@@ -328,7 +362,7 @@ export async function chat(
     if (card && !card.requiresApproval) {
       try {
         const result = await decideAction(accountId, card.id, {
-          decision: "apply",
+          decision: "apply", includeMemory: access.memory, includeWhoop:access.whoop,
         });
         card.state = result.state ?? "applied";
         card.result = result;
@@ -337,7 +371,7 @@ export async function chat(
             ? "这次处理未完成，原行程保留。请稍后重试。"
             : card.action.type === "forget"
               ? "已忘记这条记忆。"
-              : "已开始准备建议，原行程保持不变；方案就绪后，只有你允许才会修改安排。";
+              : answer.reply.replace("这是重新规划的建议，确认后将生成新的候选方案。","正在准备候选方案，你确认后才会更新行程。");
       } catch (error) {
         card.state = "failed";
         answer.reply =

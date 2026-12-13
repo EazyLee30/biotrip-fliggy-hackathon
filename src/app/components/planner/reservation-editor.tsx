@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 import { parseSchedule, scheduleError } from "@/lib/planner-input";
-import { Icon, Modal } from "../zen-ui";
+import { Icon } from "../zen-ui";
+import { AppSheet as Modal } from "../ui/app-sheet";
 import { decodeReservationName, recoverReservationCards, removeReservation, replaceReservation, reservationDates, reservationNameError, reservationTextError } from "./reservations";
 import type { ReservationDraft } from "./reservations";
 import styles from "./reservation-editor.module.css";
@@ -178,7 +179,7 @@ export function ReservationEditor({ value, onChange, tripStart, tripEnd, disable
     </section>;
   }
   return <section className={styles.editor} aria-label="已确定的活动与预约">
-    <div className={styles.listHead}><div><h3>已确定的活动与预约</h3><p>点选日期与时间，保留你已经安排好的活动。</p></div><span>{items?.length ?? 0}/30</span></div>
+    <div className={styles.listHead}><div><h3>已确定的活动与预约</h3></div><span>{items?.length ?? 0}/30</span></div>
     {items?.length ? <ul className={styles.list}>{items.map((item, index) => {
       const name = decodeReservationName(item.name);
       const date = item.date ?? tripStart;
@@ -190,7 +191,7 @@ export function ReservationEditor({ value, onChange, tripStart, tripEnd, disable
     })}</ul> : !rawError ? <div className={styles.empty}><Icon name="calendar" size={22} /><span>还没有添加预约</span><small>如入住、交通或已约好的活动</small></div> : null}
     {error ? <p className={styles.error} role="alert">{error}</p> : null}
     {rawError ? <div className={styles.recoveryIntro}><p>旧预约资料已保留，核对活动卡片后就可以继续。</p><button type="button" className={styles.add} disabled={disabled || !dates.length} onClick={beginRecovery}><Icon name="calendar" size={18} />{dates.length ? "重新核对预约" : "请先选择旅行日期"}</button></div> : <button type="button" className={styles.add} disabled={!canAdd} onClick={() => open(null)}><Icon name="plus" size={18} />{(items?.length ?? 0) >= 30 ? "已达到 30 项上限" : dates.length ? "添加活动或预约" : "请先选择旅行日期"}</button>}
-    <p className={styles.note}>未写日期的旧预约按抵达首日显示。时间均为目的地当地时间。{!tripEnd ? "返程未定时仅可选抵达首日；要安排其他日期，请先补充旅行返程日期。" : ""}</p>
+    <p className={styles.note}>{items?.some(item=>!item.date)?"未写日期的预约按抵达首日显示。":""}以目的地当地时间为准。{!tripEnd ? "返程未定时仅可选抵达首日；要安排其他日期，请先补充旅行返程日期。" : ""}</p>
     {editing ? <Modal hideCloseButton title={editing.index === null ? "添加活动或预约" : "编辑活动或预约"} onClose={close} busy={disabled} footer={<div className={styles.actions}><button type="button" className={styles.secondary} onClick={close}>取消</button><button type="button" className={styles.primary} disabled={disabled || pendingHour || pendingMinute} onClick={confirm}>{pendingHour || pendingMinute ? "正在选择时间…" : `确认${editing.index === null ? "添加" : "修改"}`}</button></div>}>
       <div className={styles.form}>
         <div className={styles.fieldHead}><strong>日期</strong><span>{editing.date ? dateLabel(editing.date) : "请明确点选预约日期"} · 目的地当地</span></div>

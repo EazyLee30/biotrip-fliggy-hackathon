@@ -29,3 +29,35 @@ button.metric { cursor:pointer; }
 .choices button[aria-pressed=true] { background:#425d45; color:white; border-color:#425d45; }
 .ends { display:flex; justify-content:space-between; margin-top:7px; font-size:11px; color:#697667; }
 @media(max-width:600px) { .root { padding:16px; }.grid { grid-template-columns:repeat(2,minmax(0,1fr)); }.metric { padding:12px; }.checkin { flex-direction:column; gap:12px; }.checkinContent { width:100%; } }
+
+.root {background:#fff;padding:14px;border-radius:18px;border-color:#e6ede3}
+.root .heading h2{font:590 16px/1.5 var(--sans)}
+.root .heading{margin-bottom:10px}
+.metric>small{font-size:11px;color:#556e5e}
+.root .note{font-size:12px;margin-top:7px;color:#496456}
+@media(max-width:600px){
+  .root .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .root .metric{padding:12px;gap:4px;border-radius:14px;justify-content:flex-start}
+  .metric .label{font:520 13px/1.4 var(--sans);color:#405747}
+  .metric .label span{color:#59745f}
+  .metric .gauge,.metric .steps{display:flex;align-items:center;width:100%;max-width:none;aspect-ratio:auto;min-height:48px;margin:0;gap:3px}
+  .metric .gauge{flex-direction:row-reverse;justify-content:space-between}
+  .metric .steps{flex-direction:row;justify-content:flex-start;align-items:baseline;padding-top:8px}
+  .metric .reading{position:static;display:flex;flex-direction:row;align-items:baseline;gap:3px}
+  .metric .reading strong,.metric .steps strong{font:600 22px/1.2 var(--sans);font-variant-numeric:tabular-nums}
+  .metric .gauge svg{width:48px;height:48px;flex:none}
+  .metric .steps svg{width:31px;height:31px;margin-left:auto;margin-right:6px;order:1;align-self:center}
+  .metric .reading small,.metric .steps small{font-size:12px;white-space:nowrap}
+  .metric>small{text-align:left;font-size:12px}
+}
+@media(max-width:365px){
+  .root .metric{padding:10px}
+  .metric .reading strong,.metric .steps strong{font-size:19px}
+  .metric .gauge svg{width:40px;height:40px}
+  .metric .steps svg{width:23px;height:23px;margin-right:4px}
+}
+@media(max-width:340px){
+  .metric .steps svg{display:none}
+  .metric .reading{flex-direction:column;align-items:flex-start;gap:1px}
+  .metric .steps{align-items:center;flex-wrap:wrap;padding-top:0}
+}

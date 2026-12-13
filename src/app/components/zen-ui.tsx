@@ -79,7 +79,7 @@ export function Modal({ title, children, onClose, busy = false, footer, classNam
     if (scrollbar) body.style.paddingRight = `${(Number.parseFloat(window.getComputedStyle(body).paddingRight) || 0) + scrollbar}px`;
     root.style.overflow = "hidden";
     dialog.focus({ preventScroll: true });
-    const nodes = () => Array.from(dialog.querySelectorAll<HTMLElement>('button:not([disabled]),a[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])')).filter((node) => node.getClientRects().length > 0 && !node.closest("[inert]"));
+    const nodes = () => Array.from(dialog.querySelectorAll<HTMLElement>('button:not([disabled]),a[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])')).filter((node) => node.tabIndex >= 0 && node.getClientRects().length > 0 && !node.closest("[inert]"));
     const isTopDialog = () => Array.from(document.querySelectorAll<HTMLElement>('[role="dialog"][aria-modal="true"]')).filter((node) => node.getClientRects().length > 0 && !node.closest("[inert]")).at(-1) === dialog;
     const listener = (event: KeyboardEvent) => {
       if (!isTopDialog() || event.defaultPrevented) return;

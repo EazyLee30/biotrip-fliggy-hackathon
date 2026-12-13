@@ -627,3 +627,104 @@
 @keyframes thinking { to { opacity:.3; transform:translateY(-3px); } }
 @media(max-width:399px) { .pageContent { padding-inline:14px; }.page .message { max-width:98%; padding:14px; }.pageHeader { gap:6px; padding-inline:10px; }.headerTitle h2 { font-size:16px; }.page .welcome h3 { font-size:30px; } }
 @media(prefers-reduced-motion:reduce) { .page, .thinkingDots i { animation:none; }.page .messages { scroll-behavior:auto; } }
+
+.turnAccess{display:grid;gap:3px;margin:4px 0 7px;padding:0 6px;flex-shrink:0}
+.turnAccess button{border:0;background:transparent;font:inherit;font-size:14px;color:#345942;min-height:44px;padding:5px 6px;justify-self:start;border-radius:12px;text-align:left;cursor:pointer}
+.turnAccess button[aria-pressed=true]{background:#dcebd9;font-weight:600;padding-inline:12px}
+.turnAccess small{font-size:13px;color:#465c50;line-height:1.45}
+.page .job .toolbar button{min-height:44px;font-size:14px;padding:10px;white-space:normal}
+.page .job .toolbar{flex-wrap:wrap}
+.page .suggestions button{font-size:14px;line-height:1.5;min-height:44px}
+
+.page .composer textarea { max-height:min(200px,28dvh); overflow:auto; }
+.page .composer:focus-within { border-color:#36684e; box-shadow:0 0 0 3px #446c4419; }
+.page .turnAccess button { display:inline-flex;align-items:center;gap:6px;padding-inline:11px;background:#fffefa;border:1px solid #c6d6c7; }
+.page .turnAccess button[aria-pressed=true]{background:#dcebd9;border-color:#51805a;}
+@media(max-height:530px){ .page .composer textarea {max-height:88px;} .page .turnAccess small {font-size:12px;} }
+
+.page {background:#f6f7f2;font-family:var(--sans);color:#183b31}
+.page .messages{min-width:0;max-width:100%;overscroll-behavior:contain}
+.page .welcome{padding:10px 0 16px;max-width:580px;width:100%;margin-inline:auto;box-sizing:border-box}
+.page .companionMark {width:40px;height:40px;border-radius:15px;background:#21583f;color:#fbffef;display:grid;place-items:center;box-shadow:inset 0 1px #ffffff27}
+.page .welcome h3{font:610 21px/1.4 var(--sans);margin:13px 0 17px;color:#183b31;letter-spacing:0}
+.page .next{background:#fff;border-radius:17px;padding:6px 13px}
+.next>div{font:500 14px/1.5 var(--sans);text-align:left;display:grid;align-items:center;gap:9px;padding:10px 1px;grid-template-columns:minmax(3.3em,auto) 43px minmax(0,1fr)}
+.next>div+div{border-top:1px solid #edf1eb}
+.next span{color:#547160;font-size:12px}
+.next time{font-weight:540;font-variant-numeric:tabular-nums}
+.next strong{font-weight:580;overflow-wrap:anywhere}
+.page .suggestions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:13px;width:100%}
+.page .suggestions button{border:0;display:flex;width:100%;min-width:0;align-items:center;gap:7px;justify-content:flex-start;min-height:48px;background:#e8f0e4;border-radius:14px;color:#23553f;text-align:left;font:530 14px/1.45 var(--sans);padding:10px 12px}
+.page .suggestions button:nth-child(2){background:#f6eddc;color:#745829}
+.page .suggestions button:nth-child(3){background:#e5efee;color:#35605d}
+.page .suggestions button:nth-child(4){background:#eeecf4;color:#514e71}
+.suggestions svg{flex:none}
+.suggestions svg:last-child{margin-left:auto;opacity:.72}
+.page .message {max-width:min(95%,680px);font-size:15px;line-height:1.64;background:#fff;color:#1f3e32;padding:13px 15px;min-width:0;overflow-wrap:anywhere}
+.page .message:has(.offerGrid),.page .message:has(.card) {width:100%;max-width:100%}
+.page .message p,.page .markdown p{line-height:1.65;font-size:inherit}
+.page .card p,.page .card small,.page .card li{font-size:13px;line-height:1.55}
+.page .card h4{font-size:15px}
+.page .card {margin-top:12px;padding:13px 0 0}
+.page .card button,.page .history button{min-height:42px;font-size:13px}
+.page .assistantLabel{font-size:12px;font-weight:540;letter-spacing:0;color:#53785b}
+.page .turnAccess{gap:3px;margin:4px 0 6px;padding:0}
+.page .turnAccess button{font-size:12px;color:#476451;padding:5px 7px;min-height:36px;border:0;border-radius:11px;background:none}
+.page .turnAccess small{font-size:12px;margin-left:5px}
+.page .composer{background:white;min-width:0;align-items:flex-end;box-shadow:0 1px 5px #19342a0c;gap:7px;border-radius:20px;padding:7px 7px 7px 14px}
+.page .composer textarea{background:none;padding:8px 0;min-height:40px;line-height:1.5}
+.page .composer .sendButton{width:40px;height:40px;background:#245740}
+.page .offer dl>div{font-size:12px}
+@media(max-width:899px){
+ .page .pageHeader{gap:3px;padding:calc(env(safe-area-inset-top) + 5px) 10px 6px;min-height:56px}
+ .page .headerIcon,.page .newConversation{min-width:42px;min-height:42px;background:none;padding:0 5px}
+ .newConversation span {display:none}
+ .headerTitle h2 {font-size:15px;margin-top:1px}
+ .page .headerTitle small{font-size:11px;letter-spacing:.03em;color:#536e60}
+ .page .pageContent{padding:0 14px max(9px,env(safe-area-inset-bottom))}
+ .page .messages{gap:15px;padding:17px 0;scrollbar-width:none}
+ .page .offerGrid{display:flex;gap:9px;overflow:auto hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;padding:2px}
+ .page .offer{flex:0 0 min(88%,320px);scroll-snap-align:start}
+ .page .offer:only-child{flex-basis:100%}
+ .page .offerContent{padding:12px}
+ .page .offerPhoto{height:122px}
+ .page .offerContent h5{font-size:15px;line-height:1.4}
+ .page .offerActions button,.page .offerActions a{font-size:13px}
+ .page .offerActions{gap:3px 10px}
+}
+@media(max-width:359px){.suggestions svg:last-child{display:none}.page .suggestions button{font-size:13px;padding:9px 7px}}
+@media(max-height:560px){.page .welcome{padding-top:0}.page .companionMark,.page .next{display:none}.page .welcome h3{font-size:17px;margin:0 0 6px}.page .messages{padding:8px 0}}
+
+/* Keep settings consistent in both the chat and account views. */
+.memory .forget{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.memory .forget button:last-child{color:#923715;background:#fff2e7}
+.memory .switchRow>span{display:grid;gap:3px;line-height:1.45}
+.memory .switchRow small,.memory .memoryCard small{color:#546d5c;font-size:12px;line-height:1.55}
+.memoryEditor label.switchRow{display:flex;align-items:center;justify-content:space-between;flex-direction:row}
+.memory .switchRow strong{font-weight:580;font-size:14px}
+.memory .memoryCard strong{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.memory .memoryCard{padding:10px 15px;border-radius:16px;gap:3px}
+.memory .memoryList,.memory{gap:10px}
+.memory .memoryIntro h3{font:600 16px/1.5 var(--sans);margin:4px 0}
+.memory .switchRow{padding:13px 15px;border-radius:15px}
+.memory .memoryEditor{gap:12px;min-width:0;padding:15px}
+.memory .memoryEditor label{font-size:13px;gap:5px;min-width:0}
+.memory .memoryEditor :is(input,select,textarea){min-width:0;max-width:100%;font:400 16px/1.45 var(--sans);box-sizing:border-box}
+.memory .memoryEditor textarea{min-height:90px}
+.memory .toolbar{gap:8px;flex-wrap:wrap;justify-content:space-between}
+.memory .toolbar :is(select,button){font-size:14px;min-width:0}
+.page .next>div>strong:nth-child(2){grid-column:2/-1}
+.page .welcome h3{overflow-wrap:anywhere}
+.history .thread {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;border-radius:15px;padding:3px 6px;border:1px solid #e4eae0;background:white}
+.history .thread[data-current=true]{border-color:#bed2be;background:#f0f6eb}
+.history button.startThread,.history .thread button {display:flex;align-items:center;gap:7px;min-height:44px;border:0;background:transparent;min-width:0}
+.history button.startThread {justify-content:center;background:#e9f1e5;font-weight:580}
+.history .thread button.threadTitle {align-items:stretch;justify-content:center;gap:4px;flex-direction:column;flex:1;padding:10px 8px}
+.threadTitle strong,.threadTitle span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.threadTitle strong{font-size:14px;font-weight:580}
+.threadTitle span{font-size:12px;color:#657469}
+.history .thread button.trash{justify-content:center;width:44px;color:#637368}
+.removeThread{grid-column:1/-1;border-top:1px solid #e0e7de;display:flex;align-items:center;gap:3px;flex-wrap:wrap;padding:3px 0 0 8px;font-size:12px}
+.removeThread span{margin-right:auto}
+.history .removeThread button{padding-inline:8px}
+.removeThread button:last-child{color:#a3432c}

@@ -1,3 +1,4 @@
+import { recentCheckIn } from "./day-guide";
 import { createHash, randomUUID } from "node:crypto";
 import { getDatabase } from "@/lib/database";
 import { getJourney, isRecord, JourneyError, onlyKeys, requireVersion } from "@/lib/journeys";
@@ -49,7 +50,7 @@ export async function listAdjustmentRecords(accountId:string,journeyId:string) {
 export async function journeyBodyContext(accountId:string,journeyId:string,now=new Date()) {
   const [body,adjustments]=await Promise.all([listBodyCheckIns(accountId,journeyId,now),listAdjustmentRecords(accountId,journeyId)]);
   const recentOutcomes=adjustments.flatMap(record=>record.outcome && record.outcome.localDate===body.localDate?[record.outcome]:[]).slice(0,5);
-  return {current:body.current,recentOutcomes,pendingAdjustments:adjustments.filter(record=>!record.outcome).slice(0,3),asOf:body.asOf,localDate:body.localDate,timezone:body.timezone};
+  return {current:recentCheckIn(body.current,now.getTime()),recentOutcomes,pendingAdjustments:adjustments.filter(record=>!record.outcome).slice(0,3),asOf:body.asOf,localDate:body.localDate,timezone:body.timezone};
 }
 /** Outcomes are tied to their own adjustment, even after another adjustment has been applied. */
 export async function recordAdjustmentOutcome(accountId:string,journeyId:string,adjustmentId:string,raw:unknown,idempotencyKey:unknown,now=new Date()) {

@@ -18,3 +18,12 @@ test('applied adjustments retain only accepted titles and self-rating for the fo
  assert.ok(Number.isFinite(Date.parse(saved.bodyAdjustment.updatedAt)));
  assert.equal(journey.plan.bodyAdjustment,undefined);
 });
+
+test("expired route estimates never get committed or block an unrelated selection",()=>{
+ const candidate={scope:raw().scope,proposals:[
+ {id:"taxi",title:"打车",templates:[{type:"swap_move",activityId:"activity-walk",fromActivityId:"activity-before",mode:"taxi",basis:"amap",minutes:5,checkedAt:new Date(now.getTime()-31*60*1000).toISOString()}]},
+ {id:"stop",title:"缩短游览",templates:[{type:"shorten",activityId:"activity-walk",durationMin:60}]}]};
+ const apply=(ids)=>applyAdjustments(journey.plan,candidate,ids,journey.draft.trip,"14:30",now.getTime());
+ assert.throws(()=>apply(["taxi"]),/路线已超过/);
+ assert.equal(apply(["stop"]).plan.itinerary[1].durationMin,60);
+});

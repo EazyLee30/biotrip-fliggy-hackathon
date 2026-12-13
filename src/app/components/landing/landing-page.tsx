@@ -8,7 +8,7 @@ import styles from "./landing.module.css";
 const repo = "https://github.com/EazyLee30/biotrip-fliggy-hackathon";
 
 function Phone({ src, alt }: { src: string; alt: string }) {
-  return <div className={styles.phone}><div className={styles.phoneTop}><span>9:41</span><span>••• ▰</span></div><img src={src} alt={alt} width={738} height={1600} loading="lazy" /></div>;
+  return <div className={styles.phone}><div className={styles.phoneTop}><span>9:41</span><span>••• ▰</span></div><img src={src} alt={alt} width={780} height={1688} loading="lazy" /></div>;
 }
 
 export function LandingPage() {
@@ -39,12 +39,12 @@ export function LandingPage() {
 
       <section id="story" className={`${styles.section} ${styles.story}`} aria-labelledby="story-title">
         <div className={styles.storyCopy}><p className={styles.eyebrow}>A LITTLE LESS RUSH / 02</p><h2 id="story-title">攻略里有目的地。<br /><em>旅程里，应该有你。</em></h2><p className={styles.bodyCopy}>可能昨晚没睡好，可能走到下午有些累，<br className={styles.desktopBreak} />也可能只想在一间喜欢的茶馆多坐一会儿。</p><p className={styles.bodyCopy}>BioTrip 把身体感受、旅行偏好与 AI 规划连在一起。<br className={styles.desktopBreak} />从出发前的期待，到旅途中的每一次调整，<br className={styles.desktopBreak} />让行程更适合此刻的你。</p><a className={styles.textLink} href="/app">找到我的旅行节奏 <ArrowUpRight size={18} /></a><div className={styles.storyFoot}><span>01 — 感受</span><span>02 — 调整</span><span>03 — 再出发</span></div></div>
-        <div className={styles.phoneStage}><div className={styles.stageCircle} /><span className={styles.stageWord}>breathe.</span><Phone src="/landing/today.webp" alt="BioTrip 实际界面：杭州旅途中，在西湖慢走前记录此刻的身体感受" /><div className={styles.floatNote}><Leaf size={20} /><div><strong>今天，慢一点也很好。</strong><span>你的感受，是行程的一部分。</span></div></div><span className={styles.screenLabel}>BioTrip · 实际产品界面</span></div>
+        <div className={styles.phoneStage}><div className={styles.stageCircle} /><span className={styles.stageWord}>breathe.</span><Phone src="/landing/today.webp" alt="BioTrip 实际界面：杭州旅途中，在西湖慢走前记录此刻的身体感受" /><div className={styles.floatNote}><Leaf size={20} /><div><strong>今天，慢一点也很好。</strong><span>你的感受，是行程的一部分。</span></div></div><span className={styles.screenLabel}>BioTrip · 示例行程</span></div>
       </section>
 
       <section className={styles.wearables} aria-labelledby="wearables-title">
-        <div className={styles.wearableVisual}><div className={styles.wearableOrbit} /><img className={styles.band} src="/landing/whoop.webp" alt="WHOOP 黑色织物手环" width={800} height={800} loading="lazy" /><div className={styles.dashboardShot}><img src="/landing/whoop-dashboard.webp" alt="真实授权 WHOOP Dashboard：恢复指数 62%，睡眠 5.8 小时，运动负荷 4.5，步数 4342。拍摄时的历史记录。" width={378} height={819} loading="lazy" /></div><div className={styles.deviceTag}><span /> WHOOP · 已支持</div></div>
-        <div className={styles.wearableCopy}><p className={styles.eyebrow}>LISTEN TO YOUR BODY / 03</p><h2 id="wearables-title">身体有信号，<br /><em>旅途有回应。</em></h2><p className={styles.bodyCopy}>连接 WHOOP，在身体 Dashboard 查看恢复、睡眠、运动负荷与步数。把这些记录与此刻的自我感受一起，变成更合适的旅行节奏。</p><div className={styles.metricLabels}><span>恢复</span><span>睡眠</span><span>负荷</span><span>步数</span></div><p className={styles.deviceNote}>每次规划，由你决定是否使用身体记录。<br />没有设备，也可以从自己的感受开始。</p><div className={styles.future}><AudioLines size={22} /><div><strong>从 WHOOP 出发，连接更多可能。</strong><p>后续将支持更多可穿戴设备的数据源。</p><span>COMING NEXT · 持续拓展中</span></div></div><small className={styles.dataCaption}>画面为本人授权的历史记录，非实时读数。</small></div>
+        <div className={styles.wearableVisual}><div className={styles.wearableOrbit} /><img className={styles.band} src="/landing/whoop.webp" alt="WHOOP 黑色织物手环" width={800} height={800} loading="lazy" /><div className={styles.dashboardShot}><img src="/landing/whoop-dashboard.webp" alt="身体记录页的自我感受与 WHOOP 示例数据，包括恢复、睡眠、运动负荷和步数。" width={780} height={1688} loading="lazy" /></div><div className={styles.deviceTag}><span /> WHOOP · 已支持</div></div>
+        <div className={styles.wearableCopy}><p className={styles.eyebrow}>LISTEN TO YOUR BODY / 03</p><h2 id="wearables-title">身体有信号，<br /><em>旅途有回应。</em></h2><p className={styles.bodyCopy}>在「身体记录」里说说现在的感受。连接 WHOOP 后，还可以参考恢复、睡眠、运动负荷和步数，给下一段路留点余力。</p><div className={styles.metricLabels}><span>恢复</span><span>睡眠</span><span>负荷</span><span>步数</span></div><p className={styles.deviceNote}>每次规划，由你决定是否使用身体记录。<br />没有设备，也可以从自己的感受开始。</p><div className={styles.future}><AudioLines size={22} /><div><strong>从 WHOOP 出发，连接更多可能。</strong><p>后续将支持更多可穿戴设备的数据源。</p><span>COMING NEXT · 持续拓展中</span></div></div><small className={styles.dataCaption}>图中的 WHOOP 读数为模拟数据。</small></div>
       </section>
 
       <section id="rhythm" className={`${styles.section} ${styles.loop}`} aria-labelledby="loop-title">

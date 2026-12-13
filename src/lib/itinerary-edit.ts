@@ -1,3 +1,4 @@
+import { previousStop } from "./route-options";
 import { isCalendarDate, MAX_TRIP_DAYS, parseSchedule, type ScheduleItem } from "./planner-input";
 import type { ActivityEffort, ActivityKind, ActivityMove, JourneyGeneratedPlan, JourneyTripDraft } from "./journey-types";
 import { assertNoNewOverlaps } from "./adjust/protection";
@@ -112,10 +113,23 @@ function tagFields(operation: Record<string, unknown>): ActivityTagFields {
   if (operation.move !== undefined) {
     const move = operation.move;
     if (!record(move)) fail("交通方式无效。");
-    keys(move, ["mode", "minutes", "km", "costCny", "basis"]);
+    keys(move, ["mode", "minutes", "km", "costCny", "basis","fromActivityId","fromActivityName","toLandmark","checkedAt","walking","transfers","allowance"]);
     if (typeof move.mode !== "string" || !MOVE_MODES.has(move.mode)) fail("交通方式无效。");
     if (move.basis !== undefined && move.basis !== "amap" && move.basis !== "unverified") fail("交通数据来源无效。");
+    if(move.fromActivityId!==undefined&&!validActivityId(move.fromActivityId))fail("请重新核对路线起点。");
+    if(move.checkedAt!==undefined&&(typeof move.checkedAt!=="string"||!Number.isFinite(Date.parse(move.checkedAt))))fail("请重新核对路线时间。");
+    const numberField = (raw:unknown,max:number)=>{
+      if(typeof raw!=="number"||!Number.isInteger(raw)||raw<0||raw>max)fail("请重新核对行程中的交通数据。");
+      return raw;
+    };
     tags.move = {
+      ...(move.fromActivityId?{fromActivityId:move.fromActivityId as string}:{}),
+      ...(move.fromActivityName?{fromActivityName:boundedText(move.fromActivityName,120,true)}:{}),
+      ...(move.toLandmark?{toLandmark:boundedText(move.toLandmark,120,true)}:{}),
+      ...(move.checkedAt?{checkedAt:move.checkedAt as string}:{}),
+      ...(move.walking!==undefined?{walking:numberField(move.walking,500000)}:{}),
+      ...(move.transfers!==undefined?{transfers:numberField(move.transfers,100)}:{}),
+      ...(move.allowance!==undefined?{allowance:numberField(move.allowance,180)}:{}),
       mode: move.mode as ActivityMove["mode"],
       ...(move.minutes !== undefined ? { minutes: bounded(move.minutes, 600, true, "交通时长无效。") } : {}),
       ...(move.km !== undefined ? { km: bounded(move.km, 500, false, "交通距离无效。") } : {}),
@@ -235,6 +249,7 @@ export function applyItineraryOperations(
       ? [{ beforeIndex: sourceIndex, before: { ...before }, after: { ...item } }] : [];
   })];
   const itineraryResult = rows.map(({ item }) => item);
+  invalidateChangedTransfers(itinerary,itineraryResult);
   try { assertNoNewOverlaps(itinerary, itineraryResult); }
   catch (error) { fail(error instanceof Error ? error.message : "活动时间重叠，请调整时间。"); }
   return { itinerary: itineraryResult, reservationChanges };
@@ -309,4 +324,19 @@ export function rebasePendingReservations(oldBaseText: string, newBaseText: stri
   const result = next.map((item) => `${item.date ? `${item.date} ` : ""}${item.time} | ${item.name} | ${item.fixed ? "固定" : "灵活"}`).join("\n");
   if (result.length > 6000 || !parseSchedule(result)) fail("合并后的预约超过 30 项或 6000 字，请先保留未保存预约并精简内容。");
   return result;
+}
+
+/** A route belongs to one pair of stops at the planned times. Never relabel it after an edit. */
+export function invalidateChangedTransfers(before:readonly ItineraryItem[],after:ItineraryItem[]) {
+  after.forEach((item,index)=>{
+    if(item.move?.basis!=="amap" || (item.progress && item.progress.state!=="planned"))return;
+    const original=before.find(row=>row.id===item.id);
+    if(!original || original.move!==item.move)return;
+    const old=previousStop(before,original),current=previousStop(after,item);
+    if(item.name!==original.name || item.time!==original.time || item.date!==original.date ||
+      old?.id!==current?.id || old?.name!==current?.name || old?.time!==current?.time || old?.durationMin!==current?.durationMin) {
+      after[index]={...item};
+      delete after[index].move;
+    }
+  });
 }

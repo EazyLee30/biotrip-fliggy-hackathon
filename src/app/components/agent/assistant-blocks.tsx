@@ -4,17 +4,19 @@ import Image from "next/image";
 import { CalendarDays, ExternalLink, MapPin, Plus, Check, ArrowRight } from "lucide-react";
 import type { AssistantBlock } from "@/lib/agent/types";
 import type { Journey } from "@/lib/journey-types";
+import { StatusNotice, useNotice } from "../ui/notices";
 import css from "./agent.module.css";
 
 const choiceLabel = (label: string) => label.replace(/\s*[（(](?:Gentle|Balanced|Active)[)）]\s*/gi, "").trim();
 
 type Request = <T>(url: string, options?: RequestInit) => Promise<T>;
 export function AssistantBlocks({ blocks, messageId, journey, disabled, onAnswer, request, onCollectionsChanged }: { blocks: AssistantBlock[]; messageId: string; journey?: Journey; disabled: boolean; onAnswer: (answer: string) => void; request: Request; onCollectionsChanged?: () => void }) {
+  const notify=useNotice();
   const [dates, setDates] = useState<Record<string, string>>({}), [saved, setSaved] = useState<string[]>([]), [pending, setPending] = useState<string | null>(null), [error, setError] = useState("");
   async function saveOffer(offerId: string) {
     if (!journey || pending) return;
     setPending(offerId); setError("");
-    try { await request(`/api/journeys/${journey.id}/collections`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ operation: "save_offer", expectedVersion: journey.version, messageId, offerId }) }); setSaved(old => [...old, offerId]); onCollectionsChanged?.(); }
+    try { await request(`/api/journeys/${journey.id}/collections`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ operation: "save_offer", expectedVersion: journey.version, messageId, offerId }) }); setSaved(old => [...old, offerId]); onCollectionsChanged?.(); notify({text:"已存入待安排"}); }
     catch (error) { setError(error instanceof Error ? error.message : "保存失败，请重试。"); }
     finally { setPending(null); }
   }
@@ -35,6 +37,6 @@ export function AssistantBlocks({ blocks, messageId, journey, disabled, onAnswer
       {block.type === "difference" && <ul className={css.richDifference}>{block.changes.map((change, i) => <li key={i}><span>{change.before}</span><ArrowRight size={15} /><strong>{change.after}</strong></li>)}</ul>}
       {block.type === "status" && block.detail && <p>{block.detail}</p>}
     </section>)}
-    {error && <p className={css.error} role="alert">{error}</p>}
+    <StatusNotice text={error} kind="error"/>
   </div>;
 }

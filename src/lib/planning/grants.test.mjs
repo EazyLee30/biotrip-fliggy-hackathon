@@ -119,3 +119,13 @@ test("relief and mobility receive only trip and scoped itinerary; composer canno
   const composer = buildStageInput(STAGE_BY_NAME.compose_adjustments.grants, data);
   assert.ok(composer.itinerary); assert.ok(composer.selfReport); assert.equal(composer.healthMetrics, undefined);
 });
+
+test("external lookup stages do not receive saved memories, free-text schedule or companion profile",()=>{
+ const source={...gathered,trip:{...gathered.trip,itineraryText:"private itinerary",companion:{traits:["motion"],arrival:{service:"private train"}}},preferences:{...gathered.preferences,savedMemory:"private memory"}};
+ for(const policy of STAGE_POLICIES){
+   const input=buildStageInput(policy.grants,source);
+   if(!policy.grants.includes("self_report"))assert.doesNotMatch(JSON.stringify(input),/private|motion/);
+ }
+ assert.equal(source.trip.companion.traits[0],"motion");
+ assert.equal(source.preferences.savedMemory,"private memory");
+});

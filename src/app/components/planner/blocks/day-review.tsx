@@ -21,6 +21,7 @@ export function DayReview({
   startDate,
   destination,
   travelHours,
+  arrival,
   onEditPace,
   onSelectDay,
   onSelectActivity,
@@ -35,6 +36,7 @@ export function DayReview({
   startDate: string;
   destination: string;
   travelHours: number;
+  arrival?: import("@/lib/companion").Companion["arrival"];
   onEditPace: () => void;
   onSelectDay?: (date: string) => void;
   onSelectActivity?: (item: Item) => void;
@@ -63,7 +65,7 @@ export function DayReview({
           <span className={styles.chip}><Icon name="check" size={12} />待你确认</span>
         </div>
         <h1>{plan.plan.headline}</h1>
-        <p>{destination ? `为 ${destination} 安排 · ` : ""}共 {allDays.length} 天 / {nights} 晚，暂按 {travelHours} 小时交通缓冲安排。</p>
+        <p>{destination ? `为 ${destination} 安排 · ` : ""}共 {allDays.length} 天 / {nights} 晚。{arrival ? `当地 ${arrival.date} ${arrival.time} 抵达，留出 ${arrival.buffer} 分钟取行李和转场。` : `暂按 ${travelHours} 小时交通缓冲安排。`}</p>
       </div>
 
       <section className={styles.card}>

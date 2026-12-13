@@ -1,4 +1,9 @@
 "use client";
+import { SensoryField,StyleField } from "./planner/companion-fields";
+import { SwipeDeck } from "./ui/swipe-deck";
+import { ArrowLeft, ChevronRight } from "lucide-react";
+import { StatusNotice } from "./ui/notices";
+import { STYLES, type PlanningStyle } from "@/lib/companion";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Dispatch, FormEvent, SetStateAction } from "react";
@@ -21,20 +26,20 @@ import "../account.css";
 type SettingSection = "home" | "profile" | "preferences" | "memory" | "assistant" | "devices" | "security" | "shares";
 const SETTING_TITLES: Record<SettingSection, string> = { home: "我的", profile: "个人资料", preferences: "旅行习惯", memory: "旅行记忆", assistant: "助手设置", devices: "设备与数据", security: "账号与隐私", shares: "公开分享" };
 function SettingRow({ icon, title, description, onClick }: { icon: Parameters<typeof Icon>[0]["name"]; title: string; description: string; onClick: () => void }) {
-  return <button type="button" className="bio-setting-row" onClick={onClick}><span className="bio-setting-icon"><Icon name={icon} size={20} /></span><span className="bio-setting-copy"><strong>{title}</strong><small>{description}</small></span><span className="bio-setting-chevron" aria-hidden="true">›</span></button>;
+  return <button type="button" className="bio-setting-row" onClick={onClick}><span className="bio-setting-icon"><Icon name={icon} size={20} /></span><span className="bio-setting-copy"><strong>{title}</strong><small>{description}</small></span><ChevronRight className="bio-setting-chevron" size={17} aria-hidden="true" /></button>;
 }
 
 type Profile = {
   displayName: string; email: string; homeCity: string;
-  travelStyle: "flexible" | "structured"; foodPreferences: string;
+  travelStyle: PlanningStyle; foodPreferences: string;
   sensoryPreferences: string[]; memoryNotes: string;
 };
 type ShareEntry = { id: string; destination: string; headline: string; expiresAt: number };
-const EMPTY: Profile = { displayName: "", email: "", homeCity: "", travelStyle: "flexible", foodPreferences: "", sensoryPreferences: [], memoryNotes: "" };
-const SENSORY = ["安静少噪", "自然气息", "柔和光线", "人少宽松", "慢节奏", "少走路"];
+const EMPTY: Profile = { displayName: "", email: "", homeCity: "", travelStyle: "outline", foodPreferences: "", sensoryPreferences: [], memoryNotes: "" };
 
 
 export type ProfileViewProps = {
+  taskStatus?: React.ReactNode;
   initialSection?: SettingSection;
   sectionRequestKey?: number;
   onNavigate: (next: "today" | "itinerary" | "body" | "explore" | "create" | "profile", intent?: "open" | "tab") => void;
@@ -58,13 +63,14 @@ function stamp(value: string | number, withTime = false) {
   return new Intl.DateTimeFormat("zh-CN", { dateStyle: "medium", ...(withTime ? { timeStyle: "short" as const } : {}) }).format(new Date(typeof value === "number" ? value * 1000 : value));
 }
 
-export function ProfileView({ onNavigate, whoopDisplay, onWhoopDisplayChange: setWhoopDisplay, onAccountChanged, onRefreshJourneys, onSyncWhoop, journeys, navigationBusy = false, sharesRevision = 0, initialSection = "home", sectionRequestKey = 0 }: ProfileViewProps) {
+export function ProfileView({ taskStatus, onNavigate, whoopDisplay, onWhoopDisplayChange: setWhoopDisplay, onAccountChanged, onRefreshJourneys, onSyncWhoop, journeys, selectedJourneyId, navigationBusy = false, sharesRevision = 0, initialSection = "home", sectionRequestKey = 0 }: ProfileViewProps) {
   const router = useRouter();
   const [profile, setProfile] = useState<Profile>(EMPTY);
   const [savedProfile, setSavedProfile] = useState<Profile>(EMPTY);
   const [loading, setLoading] = useState(true);
   const [loaded, setLoaded] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [preferencePage, setPreferencePage] = useState("style");
   const [section, setSection] = useState<SettingSection>(initialSection);
   const [lastSectionRequest,setLastSectionRequest]=useState(sectionRequestKey);
   if(lastSectionRequest!==sectionRequestKey){setLastSectionRequest(sectionRequestKey);setSection(initialSection);}
@@ -171,17 +177,13 @@ export function ProfileView({ onNavigate, whoopDisplay, onWhoopDisplayChange: se
     if (dirty) setLeaveDestination({ next, intent }); else onNavigate(next, intent);
   }
   function update<K extends keyof Profile>(key: K, value: Profile[K]) { setProfile((current) => ({ ...current, [key]: value })); setToast(""); }
-  function toggle(item: string) {
-    setProfile((current) => ({ ...current, sensoryPreferences: current.sensoryPreferences.includes(item) ? current.sensoryPreferences.filter((value) => value !== item) : [...current.sensoryPreferences, item] }));
-    setToast("");
-  }
   async function save(event?: FormEvent<HTMLFormElement>) {
     event?.preventDefault(); if (saving) return false;
     setSaving(true); setError(""); setToast("");
     const submitted = { ...profile, sensoryPreferences: [...profile.sensoryPreferences] };
     try {
       await readPayload(await fetch("/api/profile", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(submitted) }));
-      setSavedProfile(submitted); setToast("个人档案已保存，下次规划可直接使用这些偏好。"); onAccountChanged(); return true;
+      setSavedProfile(submitted); setToast(section === "profile" ? "个人资料已保存" : "旅行偏好已保存"); onAccountChanged(); return true;
     } catch (caught) { setError(caught instanceof Error ? caught.message : "档案暂时无法保存。"); return false; }
     finally { setSaving(false); }
   }
@@ -229,21 +231,25 @@ export function ProfileView({ onNavigate, whoopDisplay, onWhoopDisplayChange: se
 
   return <div className="bio-profile bio-settings">
     <header className="bio-profile-topbar bio-settings-topbar">
-      {section !== "home" ? <button type="button" className="bio-back" aria-label="返回我的设置" disabled={navigationDisabled} onClick={() => openSetting(section === "assistant" ? "memory" : section === "shares" ? "security" : "home")}>‹</button> : null}
+      {section !== "home" ? <button type="button" className="bio-back" aria-label="返回我的设置" disabled={navigationDisabled} onClick={() => openSetting(section === "shares" ? "security" : "home")}><ArrowLeft size={19} /></button> : null}
       <h1 ref={sectionHeading} tabIndex={-1}>{SETTING_TITLES[section]}</h1>
-      {section === "home" ? <span className="bio-settings-brand">BIOTRIP</span> : <span className="bio-settings-brand">我的 / 设置</span>}
+      {section === "home" ? <span className="bio-settings-brand">BIOTRIP</span> : loaded && (section === "preferences" || section === "profile") ?
+        <button className="bio-commit" type="submit" form="bio-edit-profile" disabled={saving || !dirty || navigationBusy}>{saving ? "保存中…" : dirty ? "保存" : "已保存"}</button> : null}
     </header>
+    {section === "home" && taskStatus}
     <PlacePickerDialog open={homePickerOpen} citiesOnly title="选择常住城市" current={PLACES.find((entry) => entry.city === profile.homeCity)} suggestions={[profile.homeCity]} onClose={() => setHomePickerOpen(false)} onSelect={(entry) => { update("homeCity", entry.city); setHomePickerOpen(false); }} />
     <main className="bio-profile-main">
       {loading ? <div className="bio-loading" role="status">正在读取你的设置…</div> : !loaded ? <section className="bio-card"><h2>暂时无法打开设置</h2><p className="account-error" role="alert">{error}</p><button type="button" className="account-submit" onClick={refresh}>重新加载</button></section> : <>
         {section === "home" ? <>
           <button type="button" className="bio-card bio-identity bio-identity-button" onClick={() => openSetting("profile")}>
-            <div className="bio-identity-row"><div className="bio-avatar">{name.slice(0, 1).toUpperCase()}</div><div className="bio-identity-copy"><h2>{name}</h2><p>{profile.homeCity || "设置常住城市"} · 编辑个人资料</p></div><span aria-hidden="true">›</span></div>
+            <div className="bio-identity-row"><div className="bio-avatar">{name.slice(0, 1).toUpperCase()}</div><div className="bio-identity-copy"><h2>{name}</h2><p>{profile.homeCity || "设置常住城市"} · 编辑个人资料</p></div><ChevronRight size={18} aria-hidden="true" /></div>
           </button>
           <p className="bio-settings-caption">偏好与个性化</p>
           <nav className="bio-settings-list" aria-label="偏好与个性化设置">
-            <SettingRow icon="leaf" title="旅行习惯" description={`${profile.travelStyle === "structured" ? "有序安排" : "留白探索"} · 饮食与环境`} onClick={() => openSetting("preferences")} />
-            <SettingRow icon="compass" title="旅行记忆" description="对话和旅程共用的记忆" onClick={() => openSetting("memory")} />
+            <SettingRow icon="pulse" title="身体记录" description="此刻感觉 · 疲劳趋势" onClick={() => navigate("body")} />
+            <SettingRow icon="leaf" title="旅行习惯" description={`${(STYLES[profile.travelStyle] ?? STYLES.outline).name} · 饮食与环境`} onClick={() => openSetting("preferences")} />
+            <SettingRow icon="compass" title="旅行记忆" description="查看和整理记忆" onClick={() => openSetting("memory")} />
+            <SettingRow icon="sliders" title="助手设置" description="管理助手能用的信息" onClick={() => openSetting("assistant")} />
           </nav>
           <p className="bio-settings-caption">账户与服务</p>
           <nav className="bio-settings-list" aria-label="账户与服务设置">
@@ -252,12 +258,16 @@ export function ProfileView({ onNavigate, whoopDisplay, onWhoopDisplayChange: se
           </nav>
           <Link href="/privacy" className="bio-settings-privacy">数据与隐私说明 ↗</Link>
         </> : null}
-        {section === "profile" || section === "preferences" ? <form className="bio-profile-form" onSubmit={(event) => void save(event)}>
-          <p className="bio-settings-description">{section === "profile" ? "完善资料，让每次出发更方便。" : "设为以后规划的默认偏好，每次旅行仍可单独调整。"}</p>
-          <section className="bio-card">{section === "profile" ? <div className="bio-editor"><label className="account-field"><span>怎么称呼你</span><input maxLength={80} value={profile.displayName} onChange={(event) => update("displayName", event.target.value)} placeholder="你的称呼" /></label><div className="account-field"><span>常住城市</span><div className="bio-city-row"><button type="button" className="bio-city-picker" aria-label="选择常住城市" disabled={saving || navigationBusy} onClick={() => setHomePickerOpen(true)}><Icon name="pin" size={17} /><strong>{profile.homeCity || "点选城市"}</strong><span>选择 ↗</span></button>{profile.homeCity ? <button type="button" className="bio-city-clear" aria-label="清空常住城市" disabled={saving || navigationBusy} onClick={() => update("homeCity", "")}><span aria-hidden="true">×</span></button> : null}</div></div><label className="account-field"><span>登录邮箱</span><input value={profile.email} readOnly type="email" /></label></div> : <><div className="bio-pace"><button type="button" aria-pressed={profile.travelStyle === "structured"} onClick={() => update("travelStyle", "structured")}>有序安排</button><button type="button" aria-pressed={profile.travelStyle === "flexible"} onClick={() => update("travelStyle", "flexible")}>留白探索</button><button type="button" disabled={navigationDisabled} onClick={() => navigate("create")}>本次自选 ↗</button></div><div className="bio-pace-description"><Icon name="leaf" size={18} /><p>{profile.travelStyle === "structured" ? "优先保留明确的时间安排和已预约项目，在空闲时段加入休息，让每一步更从容。" : "保留已预约项目，为散步、休息和临时发现留出空间。每次调整都由你确认。"}</p></div><fieldset className="bio-preferences"><legend>环境与感官偏好</legend><div>{SENSORY.map((item) => <button key={item} type="button" aria-pressed={profile.sensoryPreferences.includes(item)} onClick={() => toggle(item)}>{item}</button>)}</div></fieldset><PhraseInput label="饮食偏好或限制" value={profile.foodPreferences} onChange={(next) => update("foodPreferences", next)} phrases={["少辣", "清淡", "素食", "不吃海鲜"]} maxLength={500} rows={2} placeholder="补充口味、忌口或过敏信息" disabled={saving || navigationBusy} /></>}</section>
-          <button className="account-submit bio-save" type="submit" disabled={saving || !dirty}>{saving ? "正在保存…" : dirty ? "保存修改" : "已保存"}</button>
+        {section === "profile" || section === "preferences" ? <form id="bio-edit-profile" className="bio-profile-form" onSubmit={(event) => void save(event)}>
+          <section className="bio-card">{section === "profile" ? <div className="bio-editor"><label className="account-field"><span>怎么称呼你</span><input maxLength={80} value={profile.displayName} onChange={(event) => update("displayName", event.target.value)} placeholder="你的称呼" /></label><div className="account-field"><span>常住城市</span><div className="bio-city-row"><button type="button" className="bio-city-picker" aria-label="选择常住城市" disabled={saving || navigationBusy} onClick={() => setHomePickerOpen(true)}><Icon name="pin" size={17} /><strong>{profile.homeCity || "点选城市"}</strong><span>选择 ↗</span></button>{profile.homeCity ? <button type="button" className="bio-city-clear" aria-label="清空常住城市" disabled={saving || navigationBusy} onClick={() => update("homeCity", "")}><span aria-hidden="true">×</span></button> : null}</div></div><label className="account-field"><span>登录邮箱</span><input value={profile.email} readOnly type="email" /></label></div> : <SwipeDeck label="旅行习惯" active={preferencePage} onChange={setPreferencePage} disabled={saving || navigationBusy}
+            pages={[
+              { id:"style", name:"安排", tab:"安排", content:<div className="bio-preference"><StyleField value={profile.travelStyle} onChange={next=>update("travelStyle",next)} disabled={saving||navigationBusy}/></div> },
+              { id:"senses", name:"感官", tab:"感官", content:<div className="bio-preference"><SensoryField value={profile.sensoryPreferences} onChange={next=>update("sensoryPreferences",next)} disabled={saving||navigationBusy}/></div> },
+              { id:"food", name:"饮食", tab:"饮食", content:<div className="bio-preference"><PhraseInput label="饮食偏好或限制" value={profile.foodPreferences} onChange={(next) => update("foodPreferences", next)} phrases={["少辣", "清淡", "素食", "不吃海鲜"]} maxLength={500} rows={2} placeholder="补充口味、忌口或过敏信息" disabled={saving || navigationBusy} /></div> }
+            ]} />}</section>
+          {section === "preferences" && <p className="bio-settings-description">用于新旅程，出发前也能单独改。</p>}
         </form> : null}
-        {section === "memory" ? <><SettingRow icon="sliders" title="记忆与助手设置" description="选择规划时使用哪些信息" onClick={() => openSetting("assistant")}/><MemoryManager journeys={journeys} onChanged={onAccountChanged} /></> : null}
+        {section === "memory" ? <MemoryManager journeyId={selectedJourneyId} journeys={journeys} onChanged={onAccountChanged} /> : null}
         {section === "assistant" ? <div className="bio-card"><AgentSettings onOpenMemory={() => openSetting("memory")} /></div> : null}
         {section === "devices" ? <>
           <p className="bio-settings-description">管理 WHOOP 的连接与授权，身体指标统一在「身体记录」中查看。</p>
@@ -268,7 +278,7 @@ export function ProfileView({ onNavigate, whoopDisplay, onWhoopDisplayChange: se
         </> : null}
         {section === "security" ? <><SettingRow icon="plane" title="公开分享" description={shares.length ? `${shares.length} 个有效链接` : "管理分享权限与有效期"} onClick={() => openSetting("shares")}/><Link href="/privacy" className="bio-settings-privacy">数据与隐私说明 ↗</Link><PasswordSecurity email={profile.email} hasPassword={hasPassword} onSaved={() => { setHasPassword(true); onAccountChanged(); }} /><button type="button" className="bio-signout" disabled={Boolean(actionBusy)} onClick={signOut}>{actionBusy === "logout" ? "正在退出…" : "退出账户 / 切换账号"}</button></> : null}
         {section === "shares" ? <section className="bio-card"><p className="bio-card-note">分享只包含目的地与公开行程。你可以随时撤回链接。</p>{listErrors.shares ? <p className="account-error">{listErrors.shares}</p> : shares.length ? <div className="bio-managed-list">{shares.map((share) => <div key={share.id}><p><a href={`/share/${share.id}`} target="_blank" rel="noreferrer">{share.destination} · {share.headline} ↗</a><small>{stamp(share.expiresAt)}到期</small></p><button type="button" disabled={Boolean(actionBusy)} onClick={() => revokeShare(share.id)}>{actionBusy === share.id ? "处理中" : "撤回"}</button></div>)}</div> : <p className="bio-empty">你还没有公开分享旅程。</p>}</section> : null}
-        {error && loaded && <p className="account-error bio-feedback" role="alert">{error}</p>}{toast && <p className="account-message bio-feedback" role="status">{toast}</p>}
+        {loaded && <StatusNotice text={error || toast} kind={error?"error":"success"}/>}
       </>}
     </main>
     {settingDestination ? <Modal title="修改尚未保存" busy={saving} onClose={() => setSettingDestination(null)} footer={<div className="bio-leave-actions"><button type="button" className="account-submit" disabled={saving} onClick={async () => { if (await save()) { setSection(settingDestination); setSettingDestination(null); window.scrollTo(0, 0); } }}>保存并返回</button><button type="button" disabled={saving} onClick={() => setSettingDestination(null)}>继续编辑</button><button type="button" disabled={saving} onClick={() => { setProfile(savedProfile); setSection(settingDestination); setSettingDestination(null); window.scrollTo(0, 0); }}>放弃修改</button></div>}><p>保存后，新的偏好会用于之后的旅行。</p>{error ? <p role="alert" className="account-error">{error}</p> : null}</Modal> : null}

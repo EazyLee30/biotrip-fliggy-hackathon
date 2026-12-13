@@ -1,3 +1,5 @@
+import { priorityOf } from "../companion";
+import { freshHealthMetrics } from "../current-health";
 import type { FlyaiSource } from "@/lib/flyai";
 import type { PlanProgress } from "@/lib/plan-response";
 import { inventoryRecommendations, localRecommendations, type PlanRecommendation, type PlanRecommendations } from "@/lib/planning-recommendations";
@@ -122,7 +124,7 @@ export async function runPlanning(request: RunPlanningRequest): Promise<Planning
     if (request.includeWhoop && request.isNearOrOngoingTrip && await readWhoopTokens(accountId).catch(() => null)) {
       stageSignal.throwIfAborted();
       try {
-        healthMetrics = await getRecentWhoopMetrics(accountId, { signal: stageSignal });
+        healthMetrics = freshHealthMetrics(await getRecentWhoopMetrics(accountId, { signal: stageSignal, summaryOnly: true }));
       } catch (error) {
         if (!(error instanceof WhoopReauthorizationRequiredError)) throw error;
         whoopUnavailable = true;
@@ -246,6 +248,22 @@ export async function runPlanning(request: RunPlanningRequest): Promise<Planning
     () => { throw new PlannerError("compose_plan", "pipeline", 502, "PLANNING_RUNTIME_ERROR"); },
   );
 
+  // Never turn a model's route guess into an impossible or prohibited transfer.
+  const rules = input.trip.companion;
+  if (rules) {
+    const missing = rules.wishes?.filter(wish => wish.priority === "must" &&
+      !plan.itinerary.some(item => priorityOf(item, { wishes: [wish] }) === "must"));
+    if (missing?.length) {
+      plan.adjustments.push("还没确认排进日程的必去心愿：" + missing.map(wish => "「" + wish.name + "」").join("、") + "。看看是否用了别名，或让我帮你挪出时间。");
+    }
+    for (const item of plan.itinerary) {
+      const mode=item.move?.mode;
+      if (mode && mode!=="none" && (rules.avoid?.includes(mode) || rules.maxWalk || rules.traits?.some(t=>t==="seated"||t==="stepFree"))) {
+        delete item.move;
+        if (!plan.adjustments.includes("部分转场需要先核实步行距离或通行条件。")) plan.adjustments.push("部分转场需要先核实步行距离或通行条件。");
+      }
+    }
+  }
   const localReport = reports.find((report) => report.stage === "local_research");
 
   return {

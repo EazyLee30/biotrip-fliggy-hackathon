@@ -1,3 +1,4 @@
+import { SENSES, STYLE_KEYS, type PlanningStyle } from "@/lib/companion";
 import { NextResponse } from "next/server";
 import { getCurrentAccount, getDatabase, isSameOrigin } from "@/lib/auth";
 import { learnFromProfile } from "@/lib/preferences";
@@ -8,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 type ProfileRecord = {
   home_city: string;
-  travel_style: "flexible" | "structured";
+  travel_style: PlanningStyle;
   food_preferences: string;
   sensory_preferences: string;
   memory_notes: string;
@@ -40,10 +41,10 @@ export async function PUT(request: Request) {
   const value = await readJourneyJson(request, 24_000).catch(() => null) as Record<string, unknown> | null;
   if (!value ||
       typeof value.homeCity !== "string" || value.homeCity.length > 100 ||
-      !["flexible", "structured"].includes(String(value.travelStyle)) ||
+      !STYLE_KEYS.includes(value.travelStyle as PlanningStyle) ||
       typeof value.foodPreferences !== "string" || value.foodPreferences.length > 500 ||
-      !Array.isArray(value.sensoryPreferences) || value.sensoryPreferences.length > 8 ||
-      value.sensoryPreferences.some((item) => typeof item !== "string" || item.length > 40) ||
+      !Array.isArray(value.sensoryPreferences) || value.sensoryPreferences.length > SENSES.length ||
+      value.sensoryPreferences.some((item) => typeof item !== "string" || !SENSES.includes(item)) ||
       typeof value.memoryNotes !== "string" || value.memoryNotes.length > 5000 ||
       (value.displayName !== undefined && (typeof value.displayName !== "string" || value.displayName.length > 80))) {
     return NextResponse.json({ error: "请检查档案内容后重试。" }, { status: 400 });

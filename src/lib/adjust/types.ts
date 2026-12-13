@@ -10,10 +10,10 @@ import type { ActivityEffort, ActivityKind, MoveMode } from "../journey-types";
  */
 
 /** One-tap self check-in. The traveller's own words outrank any device record. */
-export const CHECK_IN_TAGS = ["legs_tired", "poor_sleep", "irritable", "hungry", "want_quiet", "energetic"] as const;
+export const CHECK_IN_TAGS = ["legs_tired", "still_tired", "poor_sleep", "irritable", "hungry", "want_quiet", "energetic"] as const;
 export type CheckInTag = (typeof CHECK_IN_TAGS)[number];
 export const CHECK_IN_LABELS: Record<CheckInTag, string> = {
-  legs_tired: "腿脚累", poor_sleep: "没睡好", irritable: "有点烦躁",
+  legs_tired: "腿脚累", still_tired:"还是很累", poor_sleep: "没睡好", irritable: "有点烦躁",
   hungry: "饿了", want_quiet: "想安静", energetic: "精力不错",
 };
 export type CheckIn = { fatigue: number | null; stress: number | null; tags: CheckInTag[] };
@@ -59,7 +59,7 @@ export const GENERIC_STOP_COPY: Record<GenericStop, { name: string; detail: stri
  * list positions or cascade times, which are computed by `reflow`.
  */
 export type AdjustTemplate =
-  | { type: "swap_move"; activityId: string; fromActivityId?: string; fromActivityName?: string; mode: Exclude<MoveMode, "none">; minutes?: number; km?: number; costCny?: number; basis: "amap" | "unverified" }
+  | { type: "swap_move"; allowance?:number; checkedAt?:string; walking?:number; transfers?:number; activityId: string; fromActivityId?: string; fromActivityName?: string; mode: Exclude<MoveMode, "none">; minutes?: number; km?: number; costCny?: number; basis: "amap" | "unverified" }
   | { type: "add_stop"; afterActivityId?: string; date: string; time?: string; durationMin: number; name: string; detail: string; kind: ActivityKind; effort: ActivityEffort; sourceUrl?: string }
   | { type: "replace_stop"; activityId: string; name: string; detail: string; kind?: ActivityKind; effort?: ActivityEffort; sourceUrl: string }
   | { type: "shift"; activityId: string; minutes: number }

@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
 import { runInNewContext } from "node:vm";
 import { webcrypto } from "node:crypto";
@@ -23,7 +24,15 @@ export function loadModule(name, dependencies = {}, extra = {}) {
   const exports = {};
   runInNewContext(outputText, {
     exports,
-    require: (dependency) => dependencies[dependency] ?? nativeRequire(dependency),
+    require: (dependency) => {
+      if (Object.hasOwn(dependencies, dependency)) return dependencies[dependency];
+      // Resolve shared, pure siblings relative to the module under test.
+      if (dependency.startsWith(".")) {
+        const url = new URL(dependency + ".ts", new URL(name, sourceRoot));
+        return nativeRequire(fileURLToPath(url));
+      }
+      return nativeRequire(dependency);
+    },
     crypto: webcrypto,
     Buffer, URL, Intl, TextDecoder, TextEncoder,
     AbortController, AbortSignal, setTimeout, clearTimeout, setInterval, clearInterval,

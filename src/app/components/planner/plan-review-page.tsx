@@ -1,4 +1,5 @@
 "use client";
+import { StatusNotice } from "../ui/notices";
 
 import { useId, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, ChevronDown, Clock3, Footprints, LockKeyhole, Minus, Plus, Route, Sparkles } from "lucide-react";
@@ -113,7 +114,7 @@ export function PlanReviewPage({ current, candidate, busy, error, onDecision, on
       <details className={css.planNote}><summary>这次安排的思路 <ChevronDown size={14}/></summary><p>{next.plan.summary}</p>{next.plan.reason && <p>{next.plan.reason}</p>}</details>
     </> : <div className={css.unavailable}><h2>这份方案暂时无法打开</h2><p>返回旅程后，可以重新查看已保存的结果。</p></div>}
     {conflict && <p className={css.error} role="alert">行程刚刚有了变化。请保留原安排，再重新调整。</p>}
-    {(error || localError) && <p className={css.error} role="alert">{error || localError}</p>}
+    <StatusNotice text={error||localError} kind="error"/>
     <footer className={css.footer}><p>{submitting ? "正在保存你的选择…" : "确认采用后，才会更新行程。"}</p><div><button type="button" className={css.secondary} disabled={blocked || !candidate || !onDecision} onClick={() => void decide("discard")}>{submitting === "discard" ? "正在保留…" : "保留原安排"}</button><button type="button" className={css.primary} disabled={blocked || !canApply} onClick={() => void decide("apply")}>{submitting === "apply" ? "正在采用…" : "采用新安排"}<Check size={17}/></button></div></footer>
   </div>;
 }

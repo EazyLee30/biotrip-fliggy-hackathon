@@ -2,17 +2,14 @@ const SERVICE_TYPES = new Set([
   "flights", "hotels", "attractions", "transport", "travel_insurance",
   "local_food", "relaxation", "onsen", "massage", "medical_info",
 ]);
-const ALLOWED_AMBIENCE = new Set(["安静少噪", "自然气息", "柔和光线", "人少宽松"]);
-const INTENTIONS = new Set(["安静恢复", "慢慢探索", "补充活力", "未指定"]);
+import { TRIP_INTENTS, SENSES, STYLE_KEYS, validCompanion, type PlanningStyle, type Companion } from "./companion";
+const ALLOWED_AMBIENCE = new Set(SENSES);
+const INTENTIONS = new Set<string>(TRIP_INTENTS);
 const COLORS = new Set(["松林绿", "湖水蓝", "暖光橙", "不限色调", "未指定"]);
 
 export type ScheduleItem = { time: string; name: string; fixed: boolean; date?: string };
 
-/**
- * The traveller picks dates, not clock times. Precise times become a labelled
- * planning assumption derived server-side, so the interface needs one tap per
- * trip while the itinerary can still reason about arrival windows and jet lag.
- */
+/** Fallback only when the traveller has not specified an arrival. */
 export const ASSUMED_DEPARTURE_HOUR = 9;
 export const ASSUMED_ARRIVAL_HOUR = 15;
 export const MAX_TRIP_DAYS = 30;
@@ -26,7 +23,8 @@ export type TripInput = {
   destinationTimezone: string;
   /** Last day of the trip, `YYYY-MM-DD`; empty means an open-ended trip. */
   returnDate: string;
-  planningStyle: "flexible" | "structured";
+  planningStyle: PlanningStyle;
+  companion?: Companion;
   paceLevel?: "gentle" | "balanced" | "active";
   guardrails?: { morningLight: boolean; protectReservations: boolean; sensoryBreaks: boolean };
   itineraryText: string;
@@ -151,7 +149,7 @@ export function validateInput(value: unknown): PlannerInput | null {
     typeof colorTone !== "string" || !COLORS.has(colorTone) ||
     (fatigue !== null && (typeof fatigue !== "number" || !Number.isInteger(fatigue) || fatigue < 1 || fatigue > 5)) ||
     (subjectiveStress !== null && (typeof subjectiveStress !== "number" || !Number.isInteger(subjectiveStress) || subjectiveStress < 1 || subjectiveStress > 5)) ||
-    !Array.isArray(ambientPreferences) || ambientPreferences.length > 4 ||
+    !Array.isArray(ambientPreferences) || ambientPreferences.length > SENSES.length ||
     ambientPreferences.some((item) => typeof item !== "string" || !ALLOWED_AMBIENCE.has(item)) ||
     consent !== true ||
     (bodyFeedback !== undefined && (typeof bodyFeedback !== "string" || bodyFeedback.length > 80)) ||
@@ -162,13 +160,15 @@ export function validateInput(value: unknown): PlannerInput | null {
     !isCalendarDate(trip.departureDate) ||
     !hasTimezone(trip.departureTimezone) || !hasTimezone(trip.destinationTimezone) ||
     typeof trip.returnDate !== "string" || (trip.returnDate !== "" && !isCalendarDate(trip.returnDate)) ||
-    typeof trip.planningStyle !== "string" || !["flexible", "structured"].includes(trip.planningStyle) ||
+    typeof trip.planningStyle !== "string" || !STYLE_KEYS.includes(trip.planningStyle as PlanningStyle) ||
     typeof trip.itineraryText !== "string" || trip.itineraryText.length > 6000 ||
     !Array.isArray(requestedServices) || requestedServices.length > SERVICE_TYPES.size ||
     requestedServices.some((item) => typeof item !== "string" || !SERVICE_TYPES.has(item)) ||
     typeof trip.foodPreferences !== "string" || trip.foodPreferences.length > 500
   ) return null;
 
+  if (trip.companion !== undefined && !validCompanion(trip.companion)) return null;
+  if (trip.companion?.arrival && (trip.companion.arrival.date < String(trip.departureDate) || (trip.returnDate && trip.companion.arrival.date > trip.returnDate))) return null;
   if (!parseSchedule(trip.itineraryText)) return null;
   // A return date earlier than departure is a picker mistake, not a request to
   // invert the trip.
@@ -198,7 +198,8 @@ export function validateInput(value: unknown): PlannerInput | null {
       departureTimezone: trip.departureTimezone,
       destinationTimezone: trip.destinationTimezone,
       returnDate: trip.returnDate,
-      planningStyle: trip.planningStyle as "flexible" | "structured",
+      planningStyle: trip.planningStyle as PlanningStyle,
+      ...(trip.companion ? { companion:trip.companion } : {}),
       ...(paceLevel ? { paceLevel: paceLevel as "gentle" | "balanced" | "active" } : {}),
       ...(guardrails ? { guardrails } : {}),
       itineraryText: trip.itineraryText.trim(),

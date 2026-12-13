@@ -1,5 +1,4 @@
-import { Icon } from "../../zen-ui";
-import styles from "../../zen-dashboard.module.css";
+import ui from "../setup.module.css";
 import type { PaceLevel } from "@/lib/journey-types";
 
 /**
@@ -55,44 +54,30 @@ export function PaceMatrix({
   onChange: (level: PaceLevel) => void;
   disabled?: boolean;
 }) {
+  const current = PACE_LEVELS.find((item) => item.value === value) ?? PACE_LEVELS[1];
   return (
-    <section className={styles.card} aria-labelledby="pace-heading">
-      <div className={styles.sectionHead}>
-        <span><Icon name="tune" /><strong id="pace-heading">每天想走多少</strong></span>
-        <Badge>可随时调整</Badge>
+    <section className={ui.pace}>
+      <h3>每天的活动量</h3>
+      <div role="group" aria-label="每日活动密度">
+        {PACE_LEVELS.map((level, index) => (
+          <button
+            key={level.value}
+            type="button"
+            aria-pressed={level.value === value}
+            disabled={disabled}
+            onClick={() => onChange(level.value)}
+          >
+            <span aria-hidden className={ui.bars}>
+              {[0, 1, 2].map((bar) => (
+                <i key={bar} data-on={index >= bar} />
+              ))}
+            </span>
+            <strong>{level.name}</strong>
+            <small>约 {level.stepsPerDay.toLocaleString("zh-CN")} 步</small>
+          </button>
+        ))}
       </div>
-      <p className={styles.note}>
-        按你希望的活动密度安排，途中可以随时调整。
-      </p>
-      <div className={styles.paceGrid} role="radiogroup" aria-label="每日活动密度">
-        {PACE_LEVELS.map((level) => {
-          const selected = value === level.value;
-          return (
-            <button
-              key={level.value}
-              type="button"
-              role="radio"
-              aria-checked={selected}
-              disabled={disabled}
-              className={`${styles.paceCard} ${selected ? styles.selected : ""}`}
-              onClick={() => onChange(level.value)}
-            >
-              <div className={styles.paceTop}>
-                <strong>{level.name}</strong>
-                {selected && <Icon name="check" size={14} />}
-              </div>
-              <small>{level.summary}</small>
-              <span className={styles.paceSteps}>约 {level.stepsPerDay.toLocaleString("zh-CN")} 步 / 天</span>
-              <span className={styles.paceShape}>{level.dayShape}</span>
-              {selected && <span className={styles.paceHint}><Icon name="leaf" size={12} />{level.hint}</span>}
-            </button>
-          );
-        })}
-      </div>
+      <p aria-live="polite">{current.dayShape}</p>
     </section>
   );
-}
-
-function Badge({ children }: { children: React.ReactNode }) {
-  return <span className={styles.chip}>{children}</span>;
 }

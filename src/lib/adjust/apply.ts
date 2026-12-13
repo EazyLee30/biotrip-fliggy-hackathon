@@ -1,12 +1,16 @@
 import type { JourneyGeneratedPlan, JourneyTripDraft } from "../journey-types";
 import { productImageUrl } from "../product-image";
-import { resolveAccepted } from "./validate";
+import { expiredTransfer, resolveAccepted } from "./validate";
 import { ReflowError } from "./reflow";
 import type { AdjustmentCandidate } from "../planning/adjust-pipeline";
 
 /** Applies only server-validated proposals; caller supplies IDs, never operations. */
-export function applyAdjustments(current: JourneyGeneratedPlan, candidate: AdjustmentCandidate, accept: unknown, trip: JourneyTripDraft, fromTime?: string): JourneyGeneratedPlan {
+export function applyAdjustments(current: JourneyGeneratedPlan, candidate: AdjustmentCandidate, accept: unknown, trip: JourneyTripDraft, fromTime?: string, now = Date.now()): JourneyGeneratedPlan {
   if (!Array.isArray(accept) || !accept.length || accept.length > 12 || accept.some(id => typeof id !== "string") || new Set(accept).size !== accept.length) throw new ReflowError("请逐条选择要应用的建议，不能重复选择。");
+  for (const proposal of candidate.proposals) {
+    if(accept.includes(proposal.id) && expiredTransfer(proposal, now))
+      throw new ReflowError("路线已超过 30 分钟。请重新查路，或取消这段交通再应用其他调整。");
+  }
   const scope = { ...candidate.scope, ...(fromTime && fromTime > candidate.scope.fromTime ? { fromTime } : {}) };
   const result = resolveAccepted(candidate.proposals, accept, current.plan.itinerary, trip, scope);
   if (!result.operations.length) throw new ReflowError("所选建议没有改变行程；呼吸练习可以直接开始。");

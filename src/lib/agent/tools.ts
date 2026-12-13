@@ -1,3 +1,5 @@
+import { destinationClock } from "../adjust/request";
+import { previousStop,transferWindow,ALLOWANCE,freshRoute,routeStillMatches,travelRules,routeChoices,choiceSummary,localTravelTip } from "../route-options";
 import { getJourney, JourneyError } from "@/lib/journeys";
 import { journeyBodyContext } from "@/lib/body-journey";
 import { listJourneyCollections } from "@/lib/journey-collections";
@@ -8,14 +10,16 @@ import type { MemoryItem } from "./memory-types";
 import { memorySettings } from "./memory";
 import type { AgentSearchPolicy } from "./search-policy";
 
-export function createAgentTools(input: { accountId: string; journeyId: string | null; memories: MemoryItem[]; signal: AbortSignal; requestId: string; searchPolicy: AgentSearchPolicy; allowMemory: boolean; allowBody: boolean }) {
+export function createAgentTools(input: { accountId: string; journeyId: string | null; memories: MemoryItem[]; signal: AbortSignal; requestId: string; searchPolicy: AgentSearchPolicy; allowMemory: boolean; allowBody: boolean; allowRouteLookup?:boolean; mobility?:import("../companion").MobilityRules }) {
   const blocks: AssistantBlock[] = [];
   const verifiedSources = new Set<string>();
   let searchCount = 0;
+  let checkedRoute=false;
   const journey = () => input.journeyId ? getJourney(input.accountId, input.journeyId) : Promise.resolve(null);
   const body = () => input.allowBody && input.journeyId ? journeyBodyContext(input.accountId, input.journeyId) : Promise.resolve(null);
   return {
     blocks, verifiedSources, body,
+    get hasCheckedRoute(){return checkedRoute;},
     get hasSearched() { return searchCount > 0; },
     async execute(call: AgentToolCall): Promise<unknown> {
       input.signal.throwIfAborted();
@@ -51,11 +55,31 @@ export function createAgentTools(input: { accountId: string; journeyId: string |
         const rows = latest.plan?.plan.itinerary ?? [];
         const index = rows.findIndex(row => row.id === call.arguments.activityId), activity = rows[index];
         if (!activity) throw new JourneyError(400, "ACTIVITY_NOT_FOUND", "无法定位该活动。");
-        const previous = index > 0 && rows[index - 1].date === activity.date ? rows[index - 1] : null;
-        const minutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
-        const availableMinutes = previous ? minutes(activity.time) - minutes(previous.time) - (previous.durationMin ?? 0) : null;
-        const verified = activity.move?.basis === "amap" && typeof activity.move.minutes === "number";
-        return { from: previous?.name ?? null, to: activity.name, availableMinutes, verified, travelMinutes: verified ? activity.move!.minutes : null, canReach: verified && availableMinutes !== null ? availableMinutes >= activity.move!.minutes! : null, note: verified ? "来源于已检索的高德路线，不保证实时路况。" : "尚无核验路线，不能声称一定赶得上；可通过consult准备含路线的候选方案。" };
+        const previous = previousStop(rows,activity);
+        const clock=destinationClock(latest.draft.trip?.destinationTimezone??"Asia/Shanghai");
+        const {available,uncertain}=transferWindow(rows,activity,clock,latest.draft.trip);
+        const availableMinutes = uncertain || !previous ? null : available;
+        const rules=travelRules(latest.draft.trip?.companion,latest.draft.ambientPreferences,input.mobility,"",(await body())?.current??undefined);
+        if(input.allowRouteLookup&&!checkedRoute&&previous&&!input.searchPolicy.allowedKinds&&searchCount<input.searchPolicy.maxQueries&&rules.avoid?.length!==3){
+          checkedRoute=true;
+          searchCount++;
+          const provider=await import("../route-service");
+          try{
+            const result=await provider.lookupRoute(input.accountId,latest,activity.id,undefined,input.signal);
+            const choices=routeChoices(result.fact,rules,available);
+            const facts=choices.map(choice=>choiceSummary(choice)+"。"+[...choice.blockers,choice.note].join(" · "));
+            const local=localTravelTip(latest.draft.trip?.destinationCity,activity.name,choices.find(choice=>!choice.blockers.length)?.mode);
+            const detail=facts.join("\n")+"\n"+local.note;
+            blocks.push({type:"status",title:result.from+" → "+result.to+" · 高德估算",detail});
+            return {from:result.from,to:result.to,availableMinutes,verified:true,facts,local:local.note,note:"请在今天页或活动详情选择路线，实际接驳、等车和费用需要出发前复核。"};
+          }catch{
+            input.signal.throwIfAborted();
+            blocks.push({type:"status",title:"这段路线暂未核实",detail:"可以在今天页修改地标，或复制到本地地图查询。"});
+          }
+        }
+        const mode=activity.move?.mode;
+        const verified = activity.move?.basis === "amap" && typeof activity.move.minutes === "number" && freshRoute(activity.move.checkedAt) && routeStillMatches(rows,activity) && mode && mode!=="none" && !rules.avoid?.includes(mode) && !rules.traits?.some(t=>t==="stepFree"||t==="seated") && (!rules.maxWalk||((activity.move.walking??Infinity)<=rules.maxWalk));
+        return { from: previous?.name ?? null, to: activity.name, availableMinutes, verified, travelMinutes: verified ? activity.move!.minutes : null, canReach: verified && availableMinutes !== null ? availableMinutes >= activity.move!.minutes! + (activity.move!.allowance??ALLOWANCE[mode]) : null, note: verified ? "来源于已检索的高德路线，不保证实时路况。" : "尚无核验路线，不能声称一定赶得上；可通过consult准备含路线的候选方案。" };
       }
       if (call.name === "validate_itinerary") {
         const answer = validateAnswer({ reply: "核对调整", action: call.arguments.action }, latest, [...verifiedSources]);

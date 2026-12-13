@@ -1,0 +1,27 @@
+.panel {margin:10px auto;display:grid;grid-template-columns:minmax(0,1fr);width:min(100%,740px);gap:14px;color:#193d32}
+.card {background:#fff;border-radius:21px;border:1px solid #e5eae1;padding:18px;min-width:0}
+.header {display:flex;gap:12px;align-items:center}
+.header>span {display:grid;place-items:center;flex-shrink:0;width:42px;aspect-ratio:1;border-radius:50%;background:#e7f1e5;color:#215c40}
+.header>span[data-warning=true] {background:#f7e9db;color:#855223}
+.header>div {min-width:0;overflow-wrap:anywhere}
+.header h2 {margin:0;color:inherit;font:600 18px/1.4 var(--sans)}
+.header p {margin:3px 0 0;color:#576960;font:400 13px/1.55 var(--sans)}
+.breakdown {font-size:13px;color:#426554;margin:9px 0}
+.breakdown summary {display:flex;align-items:center;gap:4px;list-style:none;cursor:pointer;min-height:44px}
+.breakdown summary::-webkit-details-marker {display:none}
+.breakdown[open] summary svg {transform:rotate(180deg)}
+.segments {display:flex;gap:4px;flex:1;margin-right:12px}
+.segments i {border-radius:8px;height:5px;flex:1;background:#e9eee8}
+.segments i[data-state=ok]{background:#427553}
+.segments i[data-state=running]{background:#8db87e}
+.segments i[data-state=degraded]{background:#d59e5a}
+.breakdown ul {margin:0;padding:8px 0;list-style:none;border-top:1px solid #e6eae2}
+.breakdown li {display:flex;justify-content:space-between;gap:14px;padding:5px 0;color:#586b60}
+.breakdown li[data-state=running] {font-weight:600;color:#205440}
+.actions {display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.panel .actions button {border:0;min-height:44px;border-radius:13px;color:#455f53;background:#f2f5ef;font:500 14px/1.4 var(--sans);padding:9px 14px;cursor:pointer}
+.panel .actions button:first-child {flex:1;color:#fff;background:#235740}
+@media(max-width:350px){.card{padding:13px}.actions{gap:6px}.panel .actions button{padding-inline:9px;font-size:13px}}
+@media(prefers-reduced-motion:no-preference){.spin{animation:turn 1.4s linear infinite}@keyframes turn{to{transform:rotate(360deg)}}}
+.panel .actions button.stop {color:#913d30;background:#fff1e9}
+.panel button:disabled{opacity:.55;cursor:default}

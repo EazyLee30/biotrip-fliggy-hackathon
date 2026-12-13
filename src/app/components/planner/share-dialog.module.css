@@ -1,0 +1,26 @@
+.body{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;flex:none;min-width:0;font-family:var(--sans);color:#1d4234}
+.visibility{display:flex;gap:7px;font-size:13px;line-height:1.55}
+.visibility svg{flex:none;margin-top:2px}
+.body small,.body .note{display:block;margin:0;color:#607467;font:400 12px/1.5 var(--sans)}
+.visibility small{margin-top:3px}
+.group,.style{margin-top:10px;background:#fff;border-radius:16px;padding:4px 14px}
+.row,.more summary{display:flex;gap:10px;align-items:center;justify-content:space-between;min-height:51px;padding:7px 0;font:520 14px/1.5 var(--sans);cursor:pointer}
+.group>.row+.row,.more+.row{border-top:1px solid #eaf0e8}
+.row small{margin-top:2px}
+.more summary{list-style:none;justify-content:flex-start;gap:6px;min-height:40px;font-size:13px;color:#3b6a52}
+.more summary::-webkit-details-marker{display:none}
+.more[open] summary svg{transform:rotate(180deg)}
+.sub{background:#f4f7f2;border-radius:12px;padding-inline:10px}
+.sub .row{min-height:44px;font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;min-width:0;border:none;padding:0 0 12px;margin:0}
+.grid legend{font:540 13px/1.5 var(--sans);margin-bottom:8px}
+.grid label{min-height:40px;gap:6px;font:450 13px/1.5 var(--sans);padding:5px;align-items:center;overflow-wrap:anywhere;background:#f4f6f1;border-radius:9px}
+.grid input{min-height:0;margin:0}
+.grid small{grid-column:1/-1}
+.style{display:grid;gap:11px;grid-template-columns:minmax(0,1fr);font:500 13px/1.5 var(--sans);padding-block:14px}
+.style label input{display:block;width:100%;background:#f3f6f0;border:none;min-height:44px;padding:9px;border-radius:10px;margin-top:6px;font-size:16px}
+.templates{display:flex;gap:7px}
+.templates button{background:#f2f5ef;flex:1;color:#3b5d4e;border:none;min-height:41px;border-radius:12px;font:550 13px var(--sans)}
+.templates button[aria-pressed=true]{color:#fff;background:#235440}
+.body section[aria-label="公开分享内容预览"]{overflow:visible;max-height:none;font-size:14px;padding:12px}
+.body section[aria-label="公开分享内容预览"] p{font-size:13px}

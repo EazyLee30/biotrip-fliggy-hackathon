@@ -1,8 +1,10 @@
+import { mobilityRules } from "../companion";
 import { getDatabase } from "@/lib/database";
 import {
   createJourney,
   getJourney,
   updateJourneyItinerary,
+  updateJourneyCompanion,
   JourneyError,
 } from "@/lib/journeys";
 import { restoreJourneyVersion } from "@/lib/journey-versions";
@@ -36,10 +38,6 @@ export async function decideAction(
   )
     throw new JourneyError(400, "INVALID_ACTION", "请确认方案与本次数据用途。");
   const settings = await memorySettings(accountId);
-  const includeMemory =
-    memoryAllowed(settings.useMemory, v.includeMemory);
-  const includeWhoop =
-    settings.useWhoop && v.includeWhoop !== false;
   const db = getDatabase();
   const row = await db
     .prepare("SELECT * FROM agent_actions WHERE id=? AND account_id=?")
@@ -77,7 +75,23 @@ export async function decideAction(
       .run();
     return {};
   }
-  const { action, verifiedSources, verifiedOffers } = JSON.parse(row.payload_json) as ActionCard;
+  const { action, verifiedSources, verifiedOffers, access, mobility } = JSON.parse(row.payload_json) as ActionCard;
+  const allowBody = access?.body !== false;
+  const includeMemory = access?.memory !== false && memoryAllowed(settings.useMemory, v.includeMemory);
+  const includeWhoop = allowBody && access?.whoop !== false && settings.useWhoop && v.includeWhoop !== false;
+  if (action.type==="create" || action.type==="plan") {
+    if (!allowBody) Object.assign(action.draft,{fatigue:null,subjectiveStress:null,bodyFeedback:"",moodFeedback:""});
+    if (!includeMemory) action.draft.profileMemoryNotes="";
+    if (action.draft.trip && mobility) {
+      const prev = action.draft.trip.companion ?? {};
+      action.draft.trip.companion = { ...prev,
+        avoid:[...new Set([...(prev.avoid??[]),...(mobility.avoid??[])])],
+        traits:[...new Set([...(prev.traits??[]),...(mobility.traits??[])])],
+        ...(mobility.budget==="save"?{budget:"save" as const}:{}),
+        ...(mobility.maxWalk?{maxWalk:Math.min(prev.maxWalk??20000,mobility.maxWalk)}:{})
+      };
+    }
+  }
   const locked = await db
     .prepare(
       "UPDATE agent_actions SET state='applying' WHERE id=? AND account_id=? AND state='proposed' RETURNING id",
@@ -96,6 +110,12 @@ export async function decideAction(
           "JOURNEY_CHANGED",
           "行程已被修改。请重新发送要求，助手会基于最新版本生成建议。",
         );
+    }
+    if(action.type==="day_style"){
+      const current=await getJourney(accountId,action.journeyId);
+      validateAnswer({reply:"核对日期",action},current);
+      const companion=current.draft.trip?.companion??{};
+      result={journey:await updateJourneyCompanion(accountId,current.id,{version:action.version,companion:{...companion,days:{...companion.days,[action.date]:action.style}}}) };
     }
     if (action.type === "edit") {
       validateAnswer(
@@ -162,7 +182,8 @@ export async function decideAction(
           .run();
       let body: Record<string, unknown> | null = null;
       if (action.type === "consult") {
-        const currentBody = (await journeyBodyContext(accountId, journey.id)).current;
+        const currentBody = allowBody ? (await journeyBodyContext(accountId, journey.id)).current : null;
+        const rules=mobilityRules(journey.draft.trip?.companion,[],action.instruction);
         body = {
           mode: "adjust",
           journeyId: journey.id,
@@ -173,11 +194,13 @@ export async function decideAction(
           checkIn: {
             fatigue: currentBody?.fatigue ?? null,
             stress: currentBody?.stress ?? null,
-            tags: [...new Set([...(currentBody?.tags ?? []), ...action.tags])].filter((tag): tag is CheckInTag =>
+            tags: [...new Set([...(currentBody?.tags ?? []), ...(allowBody?action.tags:[])])].filter((tag): tag is CheckInTag =>
               CHECK_IN_TAGS.includes(tag as CheckInTag),
             ),
           },
-          stance: "balanced",
+          includeBody:allowBody,
+          ...(mobility?{mobility}:{}),
+          stance: mobility?.budget==="save" ? "save" : rules.budget,
           scope: adjustmentScope(journey),
           instruction: action.instruction,
         };

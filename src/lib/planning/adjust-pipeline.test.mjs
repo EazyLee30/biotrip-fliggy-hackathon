@@ -43,3 +43,13 @@ test('single-purpose needs only invoke the relevant retrieval and never pay to c
   calls.length=0;req=request(provider);req.adjustment.checkIn={fatigue:4,stress:null,tags:['legs_tired']};
   await runAdjustments(req);assert.deepEqual(calls,['mobility']);
 });
+
+test("a follow-up after little relief looks for a place to sit without sharing the feeling or a stationary pause",async()=>{
+ const calls=[];
+ const req=request({reliefInventory:async ctx=>{calls.push(ctx.searchIntents);return {sources:[]};},mobility:async()=>{throw new Error("no routes");}});
+ req.adjustment.checkIn={fatigue:null,stress:null,tags:["still_tired"]};
+ req.journey.plan.plan.itinerary=[{id:"bench",date,time:"13:30",kind:"rest",name:"坐下来歇一会儿",fixed:false,durationMin:10},...req.journey.plan.plan.itinerary];
+ await runAdjustments(req);
+ assert.match(JSON.stringify(calls),/茶馆|休息区/);
+ assert.doesNotMatch(JSON.stringify(calls),/疲劳|还是很累|still_tired|坐下来歇一会儿/);
+});

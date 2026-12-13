@@ -29,7 +29,7 @@ export function getModelTransport(): ModelTransport | null {
   const apiKey = (process.env.BAILIAN_MODEL_API_KEY || process.env.BAILIAN_API_KEY || "").trim();
   const workspace = process.env.BAILIAN_WORKSPACE_ID?.trim();
   const region = process.env.BAILIAN_REGION || "cn-beijing";
-  const model = process.env.BAILIAN_PLAN_MODEL || "qwen3.7-flash";
+  const model = process.env.BAILIAN_PLAN_MODEL || "qwen3.8-flash";
   if (!apiKey || apiKey.startsWith("sk-sp-") || !workspace || !/^[a-zA-Z0-9-]{1,100}$/.test(workspace) ||
     !/^[a-z0-9-]{1,40}$/.test(region) ||
     !/^qwen3\.(?:5|6|7|8)-(?:flash|plus|max)(?:-[a-zA-Z0-9-]+)?$/.test(model)) return null;
